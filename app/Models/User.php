@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -18,9 +18,19 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
+        'cooperation_id',
+        'member_number',
         'name',
         'email',
+        'phone',
         'password',
+        'address',
+        'birth_date',
+        'gender',
+        'job',
+        'profile_photo',
+        'join_date',
+        'is_active',
     ];
 
     /**
@@ -43,6 +53,14 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'birth_date' => 'date',
+            'join_date' => 'date',
+            'is_active' => 'boolean',
         ];
+    }
+
+    public function cooperation(): BelongsTo
+    {
+        return $this->belongsTo(Cooperation::class);
     }
 }

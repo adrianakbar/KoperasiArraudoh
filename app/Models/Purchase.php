@@ -1,0 +1,19 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Purchase extends Model
+{
+    protected $fillable = [
+        'cooperation_id', 'supplier_id', 'purchase_number', 'invoice_number', 'purchase_date',
+        'total_amount', 'tax_amount', 'discount_amount', 'grand_total', 'processed_by',
+        'status', 'notes'
+    ];
+    protected $casts = ['purchase_date' => 'date'];
+    public function details(): HasMany { return $this->hasMany(PurchaseDetail::class); }
+    public function supplier(): BelongsTo { return $this->belongsTo(Supplier::class); }
+}
