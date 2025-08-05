@@ -10,6 +10,7 @@ use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
+use Filament\Forms\Components\Hidden;
 use Filament\Tables\Table;
 use Filament\Forms\Components\{TextInput, Select, Textarea, FileUpload, Toggle};
 
@@ -21,7 +22,12 @@ class ProductResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return 'Inventory';
+        return 'Barang & Inventaris';
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return 'Data Produk';
     }
 
     public static function form(Form $form): Form
@@ -29,9 +35,9 @@ class ProductResource extends Resource
         return $form
             ->schema([
                 // Cooperation (relasi wajib)
-                Select::make('cooperation_id')
-                    ->default(auth()->user()?->cooperation_id)
-                    ->hidden()
+                Hidden::make('cooperation_id')
+                    ->default(fn() => auth()->user()->cooperation_id)
+                    ->dehydrated(true)
                     ->required(),
 
                 // Category (relasi nullable)
@@ -41,8 +47,6 @@ class ProductResource extends Resource
                     ->nullable(),
 
                 TextInput::make('name')->required(),
-                TextInput::make('code')->required()->unique(ignoreRecord: true),
-                TextInput::make('barcode')->nullable()->unique(ignoreRecord: true),
                 Textarea::make('description')->nullable(),
                 TextInput::make('unit')->required(),
                 TextInput::make('purchase_price')->numeric()->required(),
@@ -64,7 +68,13 @@ class ProductResource extends Resource
                 Tables\Columns\TextColumn::make('unit'),
                 Tables\Columns\TextColumn::make('selling_price')->money('IDR'),
                 Tables\Columns\TextColumn::make('current_stock'),
-                Tables\Columns\ToggleColumn::make('is_active'),
+                Tables\Columns\BadgeColumn::make('is_active')
+                    ->label('Status')
+                    ->formatStateUsing(fn($state) => $state ? 'Aktif' : 'Tidak Aktif')
+                    ->colors([
+                        'success' => fn($state) => $state === true,
+                        'danger' => fn($state) => $state === false,
+                    ]),
             ])
             ->filters([
                 //

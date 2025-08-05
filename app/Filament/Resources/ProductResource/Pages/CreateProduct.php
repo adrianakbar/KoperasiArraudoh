@@ -14,4 +14,12 @@ class CreateProduct extends CreateRecord
     {
         return $this->getResource()::getUrl('index');
     }
+
+    protected function afterCreate(): void
+    {
+        $this->record->update([
+            'code' => 'P-' . str_pad($this->record->id, 5, '0', STR_PAD_LEFT),
+            'barcode' => 'P-' . str_pad($this->record->id, 5, '0', STR_PAD_LEFT),
+        ]);
+    }
 }
