@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\View\Components\CustomBrand;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -28,7 +29,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::Green,
             ])
             ->resources([
                 \App\Filament\Resources\UserResource::class,
@@ -39,7 +40,10 @@ class AdminPanelProvider extends PanelProvider
             ->pages([
                 Pages\Dashboard::class,
             ])
-            ->brandName('Koperasi Ar-roudhoh')
+            ->brandLogo(fn() => view('components.custom-brand', [
+                'logo' => asset('img/logo-arroudhoh.png'),
+                'title' => 'Koperasi Ar-roudhoh',
+            ]))
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->widgets([
                 Widgets\AccountWidget::class,
