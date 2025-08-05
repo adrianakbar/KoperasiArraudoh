@@ -12,8 +12,11 @@ class EditUser extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        return [
-            Actions\DeleteAction::make(),
+         return [
+            Actions\DeleteAction::make()
+                ->label('Hapus Data')
+                ->icon('heroicon-o-trash')
+                ->color('danger'),
         ];
     }
 

@@ -20,6 +20,8 @@ class ProductCategoryResource extends Resource
     protected static ?string $model = ProductCategory::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-tag';
+    protected static ?string $modelLabel = 'Kategori Produk';
+    protected static ?string $pluralModelLabel = 'Daftar Kategori Produk';
 
     public static function getNavigationGroup(): ?string
     {
@@ -40,12 +42,15 @@ class ProductCategoryResource extends Resource
                     ->dehydrated(true)
                     ->required(),
                 Forms\Components\TextInput::make('name')
+                    ->label('Nama Kategori')
                     ->required()
                     ->maxLength(255),
                 Forms\Components\Textarea::make('description')
+                    ->label('Deskripsi')
                     ->nullable()
                     ->maxLength(500),
                 Forms\Components\Toggle::make('is_active')
+                    ->label('Status')
                     ->default(true)
                     ->label('Aktif'),
             ]);
@@ -55,9 +60,16 @@ class ProductCategoryResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('name')->searchable(),
-                Tables\Columns\TextColumn::make('code'),
-                Tables\Columns\TextColumn::make('description'),
+                Tables\Columns\TextColumn::make('name')
+                    ->label('Nama Kategori')
+                    ->sortable()
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('code')
+                    ->label('Kode Kategori')
+                    ->sortable()
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('description')
+                    ->label('Deskripsi'),
                 Tables\Columns\BadgeColumn::make('is_active')
                     ->label('Status')
                     ->formatStateUsing(fn($state) => $state ? 'Aktif' : 'Tidak Aktif')

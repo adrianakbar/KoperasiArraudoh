@@ -19,6 +19,8 @@ class ProductResource extends Resource
     protected static ?string $model = Product::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $modelLabel = 'Produk';
+    protected static ?string $pluralModelLabel = 'Daftar Produk';
 
     public static function getNavigationGroup(): ?string
     {
@@ -42,19 +44,41 @@ class ProductResource extends Resource
 
                 // Category (relasi nullable)
                 Select::make('product_category_id')
-                    ->label('Category')
+                    ->label('Kategori Produk')
                     ->relationship('category', 'name')
                     ->nullable(),
 
-                TextInput::make('name')->required(),
-                Textarea::make('description')->nullable(),
-                TextInput::make('unit')->required(),
-                TextInput::make('purchase_price')->numeric()->required(),
-                TextInput::make('selling_price')->numeric()->required(),
-                TextInput::make('min_stock')->numeric()->default(0),
-                TextInput::make('current_stock')->numeric()->default(0),
-                FileUpload::make('image_url')->directory('product-images')->nullable(),
-                Toggle::make('is_active')->default(true),
+                TextInput::make('name')
+                    ->label('Nama Produk')
+                    ->required(),
+                Textarea::make('description')
+                    ->label('Deskripsi')
+                    ->nullable(),
+                TextInput::make('unit')
+                    ->required(),
+                TextInput::make('purchase_price')
+                    ->label('Harga Beli')
+                    ->numeric()
+                    ->required(),
+                TextInput::make('selling_price')
+                    ->label('Harga Jual')
+                    ->numeric()
+                    ->required(),
+                TextInput::make('min_stock')
+                    ->label('Stok Minimum')
+                    ->numeric()
+                    ->default(0),
+                TextInput::make('current_stock')
+                    ->label('Stok Tersedia')
+                    ->numeric()
+                    ->default(0),
+                FileUpload::make('image_url')
+                    ->label('Gambar Produk')
+                    ->directory('product-images')
+                    ->nullable(),
+                Toggle::make('is_active')
+                    ->label('Status')
+                    ->default(true),
             ]);
     }
 
@@ -62,12 +86,31 @@ class ProductResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('name')->searchable(),
-                Tables\Columns\TextColumn::make('code'),
-                Tables\Columns\TextColumn::make('category.name')->label('Category'),
+                Tables\Columns\ImageColumn::make('image_url')
+                    ->disk('public')
+                    ->circular()
+                    ->label('Gambar'),
+                Tables\Columns\TextColumn::make('name')
+                    ->label('Nama Produk')
+                    ->searchable()
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('code')
+                    ->label('Kode Produk')
+                    ->searchable()
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('category.name')
+                    ->label('Kategori'),
                 Tables\Columns\TextColumn::make('unit'),
-                Tables\Columns\TextColumn::make('selling_price')->money('IDR'),
-                Tables\Columns\TextColumn::make('current_stock'),
+                Tables\Columns\TextColumn::make('purchase_price')
+                    ->money('IDR')
+                    ->label('Harga Beli'),
+                Tables\Columns\TextColumn::make('selling_price')
+                    ->money('IDR')
+                    ->label('Harga Jual'),
+                Tables\Columns\TextColumn::make('current_stock')
+                    ->label('Stok Tersedia'),
+                Tables\Columns\TextColumn::make('min_stock')
+                    ->label('Stok Minimum'),
                 Tables\Columns\BadgeColumn::make('is_active')
                     ->label('Status')
                     ->formatStateUsing(fn($state) => $state ? 'Aktif' : 'Tidak Aktif')

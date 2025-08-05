@@ -29,20 +29,24 @@ class UserResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-user';
 
     protected static ?string $navigationLabel = 'Data Anggota';
+    protected static ?string $modelLabel = 'Anggota';
+    protected static ?string $pluralModelLabel = 'Daftar Anggota';
 
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
                 Select::make('cooperation_id')
+                    ->label('Koperasi')
                     ->relationship('cooperation', 'name')
                     ->required(),
 
                 TextInput::make('member_number')
-                    ->label('Member Number')
+                    ->label('Nomor Anggota')
                     ->maxLength(50),
 
                 TextInput::make('name')
+                    ->label('Nama')
                     ->required()
                     ->maxLength(255),
 
@@ -53,6 +57,8 @@ class UserResource extends Resource
 
                 TextInput::make('phone')
                     ->tel()
+                    ->label('No. Telepon')
+                    ->required()
                     ->maxLength(20),
 
                 TextInput::make('password')
@@ -61,30 +67,39 @@ class UserResource extends Resource
                     ->maxLength(255),
 
                 Textarea::make('address')
-                    ->maxLength(65535),
+                    ->label('Alamat')
+                    ->maxLength(65535)
+                    ->required(),
 
-                DatePicker::make('birth_date'),
+                DatePicker::make('birth_date')
+                    ->label('Tanggal Lahir')
+                    ->required(),
 
                 Select::make('gender')
                     ->options([
-                        'male' => 'Male',
-                        'female' => 'Female',
+                        'male' => 'Laki-laki',
+                        'female' => 'Perempuan',
                     ])
-                    ->nullable(),
+                    ->required(),
 
                 TextInput::make('job')
+                    ->label('Pekerjaan')
+                    ->required()
                     ->maxLength(100),
 
                 FileUpload::make('profile_photo')
                     ->image()
+                    ->label('Foto Profil')
                     ->directory('profile-photos'),
 
-                DatePicker::make('join_date'),
+                DatePicker::make('join_date')
+                    ->label('Tanggal Bergabung')
+                    ->default(now())
+                    ->required(),
 
-                Toggle::make('is_active'),
-
-                DatePicker::make('email_verified_at')
-                    ->label('Email Verified At'),
+                Toggle::make('is_active')
+                    ->label('Status Anggota')
+                    ->default(true),
             ]);
     }
 
@@ -93,31 +108,42 @@ class UserResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('member_number')
-                    ->label('Member No.')
+                    ->label('Nomor Anggota')
                     ->searchable(),
 
                 TextColumn::make('name')
+                    ->label('Nama')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('email')
-                    ->searchable(),
-
-                TextColumn::make('phone'),
-
-                TextColumn::make('gender')
+                    ->searchable()
                     ->sortable(),
 
-                TextColumn::make('job'),
+                TextColumn::make('phone')
+                    ->label('No. Telepon')
+                    ->searchable(),
+
+                TextColumn::make('gender'),
+
+                TextColumn::make('job')
+                    ->label('Pekerjaan'),
 
                 ImageColumn::make('profile_photo')
-                    ->label('Photo'),
+                    ->label('Foto')
+                    ->disk('public')
+                    ->circular(),
 
-                IconColumn::make('is_active')
-                    ->label('Active')
-                    ->boolean(),
+                Tables\Columns\BadgeColumn::make('is_active')
+                    ->label('Status')
+                    ->formatStateUsing(fn($state) => $state ? 'Aktif' : 'Tidak Aktif')
+                    ->colors([
+                        'success' => fn($state) => $state === true,
+                        'danger' => fn($state) => $state === false,
+                    ]),
 
                 TextColumn::make('join_date')
+                    ->label('Tanggal Bergabung')
                     ->date()
                     ->sortable(),
             ])
@@ -125,7 +151,7 @@ class UserResource extends Resource
                 //
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()->label('Ubah Data'),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

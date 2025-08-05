@@ -13,7 +13,10 @@ class EditProductCategory extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make(),
+            Actions\DeleteAction::make()
+                ->label('Hapus Data')
+                ->icon('heroicon-o-trash')
+                ->color('danger'),
         ];
     }
 
