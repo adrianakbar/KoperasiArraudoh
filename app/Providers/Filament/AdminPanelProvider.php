@@ -31,6 +31,7 @@ class AdminPanelProvider extends PanelProvider
                 'primary' => Color::Amber,
             ])
             ->resources([
+                \App\Filament\Resources\UserResource::class,
                 \App\Filament\Resources\ProductResource::class,
                 \App\Filament\Resources\ProductCategoryResource::class,
             ])
