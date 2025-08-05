@@ -15,4 +15,8 @@ class ProductCategory extends Model
     public function cooperation(): BelongsTo {
         return $this->belongsTo(Cooperation::class);
     }
+
+    public function products() {
+        return $this->hasMany(Product::class, 'product_category_id');
+    }
 }
