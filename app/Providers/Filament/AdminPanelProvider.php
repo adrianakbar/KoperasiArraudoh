@@ -35,6 +35,7 @@ class AdminPanelProvider extends PanelProvider
                 \App\Filament\Resources\UserResource::class,
                 \App\Filament\Resources\ProductResource::class,
                 \App\Filament\Resources\ProductCategoryResource::class,
+                \App\Filament\Resources\ProductSalesResource::class,
             ])
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
