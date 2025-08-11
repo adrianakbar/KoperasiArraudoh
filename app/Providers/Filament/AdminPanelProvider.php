@@ -31,12 +31,15 @@ class AdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Green,
             ])
+            ->favicon(asset('img/logo-arroudhoh.png'))
+            ->brandName('Koperasi Ar-Raudhoh')
             ->resources([
                 \App\Filament\Resources\UserResource::class,
                 \App\Filament\Resources\ProductResource::class,
                 \App\Filament\Resources\ProductCategoryResource::class,
                 \App\Filament\Resources\ProductPurchaseResource::class,
                 \App\Filament\Resources\ProductSalesResource::class,
+                \App\Filament\Resources\StockMovementLogResource::class,
             ])
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
@@ -44,8 +47,9 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->brandLogo(fn() => view('components.custom-brand', [
                 'logo' => asset('img/logo-arroudhoh.png'),
-                'title' => 'Koperasi Ar-roudhoh',
+                'title' => 'Koperasi Ar-Raudhoh',
             ]))
+            ->renderHook('panels::head.end', fn () => view('filament.head'))
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->widgets([
                 Widgets\AccountWidget::class,
