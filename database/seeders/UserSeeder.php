@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Roles;
+use App\Models\User;
+use App\Models\UserRole;
 use Illuminate\Database\Seeder;
 
 class UserSeeder extends Seeder
@@ -13,7 +15,7 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         $cooperation = \App\Models\Cooperation::first();
-        \App\Models\User::create([
+                $user = User::create([
             'cooperation_id' => $cooperation ? $cooperation->id : 1,
             'member_number' => 'A001',
             'name' => 'Admin Koperasi',
@@ -29,5 +31,17 @@ class UserSeeder extends Seeder
             'is_active' => true,
             'email_verified_at' => now(),
         ]);
+
+        // Assign admin role to the user
+        $adminRole = Roles::where('name', 'admin')
+            ->where('cooperation_id', $cooperation->id)
+            ->first();
+
+        if ($adminRole) {
+            UserRole::create([
+                'user_id' => $user->id,
+                'role_id' => $adminRole->id,
+            ]);
+        }
     }
 }

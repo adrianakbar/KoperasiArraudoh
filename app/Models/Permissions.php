@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Permissions extends Model
 {
@@ -19,7 +21,6 @@ class Permissions extends Model
 
     public function roles(): BelongsToMany
     {
-        // Parameter kedua ('role_permissions') adalah nama tabel pivot.
-        return $this->belongsToMany(Role::class, 'role_permissions');
+        return $this->belongsToMany(Roles::class, 'role_permissions', 'permission_id', 'role_id');
     }
 }

@@ -42,6 +42,10 @@ class AdminPanelProvider extends PanelProvider
                 \App\Filament\Resources\StockMovementLogResource::class,
                 \App\Filament\Resources\SavingResource::class,
                 \App\Filament\Resources\SavingsTypeResource::class,
+                \App\Filament\Resources\SystemSettingResource::class,
+                \App\Filament\Resources\RoleResource::class,
+                \App\Filament\Resources\PermissionResource::class,
+                \App\Filament\Resources\UserRoleResource::class,
             ])
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
