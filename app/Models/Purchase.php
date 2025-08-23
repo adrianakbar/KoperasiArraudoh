@@ -14,6 +14,19 @@ class Purchase extends Model
         'status', 'notes'
     ];
     protected $casts = ['purchase_date' => 'date'];
-    public function details(): HasMany { return $this->hasMany(PurchaseDetail::class); }
-    public function supplier(): BelongsTo { return $this->belongsTo(Supplier::class); }
+    
+    public function details(): HasMany 
+    { 
+        return $this->hasMany(PurchaseDetail::class); 
+    }
+    
+    public function supplier(): BelongsTo 
+    { 
+        return $this->belongsTo(Supplier::class); 
+    }
+    
+    public function cooperation(): BelongsTo 
+    { 
+        return $this->belongsTo(Cooperation::class, 'cooperation_id'); 
+    }
 }
