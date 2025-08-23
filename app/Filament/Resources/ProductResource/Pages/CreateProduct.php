@@ -22,4 +22,5 @@ class CreateProduct extends CreateRecord
             'barcode' => 'P-' . str_pad($this->record->id, 5, '0', STR_PAD_LEFT),
         ]);
     }
+    
 }

@@ -37,7 +37,7 @@ class ProductPurchaseResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return 'Data Pembelian Produk';
+        return 'Pembelian Produk';
     }
 
     public static function form(Form $form): Form

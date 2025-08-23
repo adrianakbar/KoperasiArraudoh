@@ -16,7 +16,7 @@ class ProductSalesResource extends Resource
     protected static ?string $model = Sale::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-shopping-cart';
-    protected static ?string $navigationGroup = 'Manajemen Penjualan';
+    protected static ?string $navigationGroup = 'Barang & Inventaris';
     protected static ?string $pluralLabel = 'Penjualan Produk';
 
     /**
