@@ -38,4 +38,35 @@ class Product extends Model
     {
         return $this->belongsTo(Cooperation::class, 'cooperation_id');
     }
+
+    /**
+     * Check if current stock is below minimum stock
+     */
+    public function isLowStock(): bool
+    {
+        return $this->current_stock < $this->min_stock;
+    }
+
+    /**
+     * Get stock status with color coding
+     */
+    public function getStockStatusAttribute(): string
+    {
+        if ($this->current_stock <= 0) {
+            return 'habis';
+        } elseif ($this->isLowStock()) {
+            return 'rendah';
+        } else {
+            return 'normal';
+        }
+    }
+
+    /**
+     * Mutator to handle incorrect 'stock' field usage
+     * Redirects to current_stock if someone tries to set 'stock'
+     */
+    public function setStockAttribute($value): void
+    {
+        $this->attributes['current_stock'] = $value;
+    }
 }

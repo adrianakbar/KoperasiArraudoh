@@ -13,6 +13,7 @@ use Filament\Tables;
 use Filament\Forms\Components\Hidden;
 use Filament\Tables\Table;
 use Filament\Forms\Components\{TextInput, Select, Textarea, FileUpload, Toggle};
+use Filament\Notifications\Notification;
 
 class ProductResource extends Resource
 {
@@ -108,7 +109,23 @@ class ProductResource extends Resource
                     ->money('IDR')
                     ->label('Harga Jual'),
                 Tables\Columns\TextColumn::make('current_stock')
-                    ->label('Stok Tersedia'),
+                    ->label('Stok Tersedia')
+                    ->badge()
+                    ->color(fn($record) => match($record->stock_status) {
+                        'habis' => 'danger',
+                        'rendah' => 'warning', 
+                        'normal' => 'success',
+                        default => 'gray',
+                    })
+                    ->formatStateUsing(function ($record) {
+                        $status = '';
+                        if ($record->current_stock <= 0) {
+                            $status = ' (Habis)';
+                        } elseif ($record->isLowStock()) {
+                            $status = ' (Stok Rendah)';
+                        }
+                        return $record->current_stock . $status;
+                    }),
                 Tables\Columns\TextColumn::make('min_stock')
                     ->label('Stok Minimum'),
                 Tables\Columns\BadgeColumn::make('is_active')
@@ -119,10 +136,66 @@ class ProductResource extends Resource
                         'danger' => fn($state) => $state === false,
                     ]),
             ])
+            ->defaultSort('current_stock', 'asc') // Menampilkan stok rendah di atas
             ->filters([
-                //
+                Tables\Filters\SelectFilter::make('stock_status')
+                    ->label('Status Stok')
+                    ->options([
+                        'habis' => 'Stok Habis',
+                        'rendah' => 'Stok Rendah',
+                        'normal' => 'Stok Normal',
+                    ])
+                    ->query(function ($query, $data) {
+                        if (!$data['value']) return;
+                        
+                        switch ($data['value']) {
+                            case 'habis':
+                                return $query->where('current_stock', '<=', 0);
+                            case 'rendah':
+                                return $query->whereColumn('current_stock', '<', 'min_stock')
+                                           ->where('current_stock', '>', 0);
+                            case 'normal':
+                                return $query->whereColumn('current_stock', '>=', 'min_stock');
+                        }
+                    }),
+                
+                Tables\Filters\Filter::make('low_stock_alert')
+                    ->label('⚠️ Stok Rendah & Habis')
+                    ->query(fn($query) => $query->whereColumn('current_stock', '<=', 'min_stock'))
+                    ->toggle(),
             ])
             ->actions([
+                Tables\Actions\Action::make('view_stock_history')
+                    ->label('Riwayat Stok')
+                    ->icon('heroicon-o-clock')
+                    ->color('info')
+                    ->url(fn($record) => route('filament.admin.resources.stock-movement-logs.index', [
+                        'tableFilters[product_id][value]' => $record->id
+                    ]))
+                    ->openUrlInNewTab(),
+                Tables\Actions\Action::make('update_stock')
+                    ->label('Update Stok')
+                    ->icon('heroicon-o-plus-circle')
+                    ->color('success')
+                    ->visible(fn($record) => $record->isLowStock())
+                    ->form([
+                        Forms\Components\TextInput::make('add_stock')
+                            ->label('Tambah Stok')
+                            ->numeric()
+                            ->required()
+                            ->minValue(1),
+                    ])
+                    ->action(function ($record, array $data) {
+                        $record->update([
+                            'current_stock' => $record->current_stock + $data['add_stock']
+                        ]);
+                        
+                        \Filament\Notifications\Notification::make()
+                            ->success()
+                            ->title('Stok berhasil diperbarui!')
+                            ->body("Stok {$record->name} bertambah {$data['add_stock']} unit.")
+                            ->send();
+                    }),
                 Tables\Actions\EditAction::make(),
             ])
             ->bulkActions([

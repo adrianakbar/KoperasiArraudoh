@@ -16,6 +16,7 @@ class Dashboard extends BaseDashboard
         return [
             AccountWidget::class,
             FilamentInfoWidget::class,
+            \App\Filament\Widgets\InventoryOverview::class,
             \App\Filament\Widgets\RekapPenjualan::class,
             \App\Filament\Widgets\RekapAnggota::class,
             \App\Filament\Widgets\RekapPinjaman::class,
