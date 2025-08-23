@@ -66,48 +66,6 @@ class ReportExportService
         return $data;
     }
 
-    public function exportSalesReport($filters = [])
-    {
-        $query = Sale::query()
-            ->where('cooperation_id', auth()->user()->cooperation_id)
-            ->with('details');
-
-        // Apply date filters
-        if (isset($filters['from']) && $filters['from']) {
-            $query->whereDate('sale_date', '>=', $filters['from']);
-        }
-        if (isset($filters['until']) && $filters['until']) {
-            $query->whereDate('sale_date', '<=', $filters['until']);
-        }
-
-        $sales = $query->orderBy('sale_date', 'desc')->get();
-
-        $data = [
-            ['Laporan Penjualan - ' . now()->format('d/m/Y H:i')],
-            [''],
-            ['No. Penjualan', 'Tanggal', 'Pelanggan', 'Jumlah Item', 'Subtotal', 'Diskon', 'Pajak', 'Total', 'Metode Pembayaran', 'Status']
-        ];
-
-        foreach ($sales as $sale) {
-            $itemCount = $sale->details->sum('quantity');
-            
-            $data[] = [
-                $sale->sale_number,
-                $sale->sale_date->format('d/m/Y H:i'),
-                $sale->customer_name ?? 'Umum',
-                $itemCount,
-                $sale->subtotal,
-                $sale->discount_amount,
-                $sale->tax_amount,
-                $sale->total_amount,
-                $sale->payment_method === 'cash' ? 'Tunai' : 'Kredit',
-                $this->getSaleStatus($sale->status)
-            ];
-        }
-
-        return $data;
-    }
-
     public function exportPurchaseReport($filters = [])
     {
         $query = Purchase::query()
@@ -144,63 +102,6 @@ class ReportExportService
                 $purchase->discount_amount,
                 $purchase->grand_total,
                 $this->getPurchaseStatus($purchase->status)
-            ];
-        }
-
-        return $data;
-    }
-
-    public function exportProfitLossReport($filters = [])
-    {
-        $query = SaleDetail::query()
-            ->join('sales', 'sale_details.sale_id', '=', 'sales.id')
-            ->join('products', 'sale_details.product_id', '=', 'products.id')
-            ->where('sales.cooperation_id', auth()->user()->cooperation_id)
-            ->where('sales.status', 'completed')
-            ->select([
-                'sale_details.*',
-                'sales.sale_number',
-                'sales.sale_date',
-                'sales.customer_name',
-                'products.name as product_name',
-                'products.purchase_price',
-                'products.code as product_code'
-            ]);
-
-        // Apply date filters
-        if (isset($filters['from']) && $filters['from']) {
-            $query->whereDate('sales.sale_date', '>=', $filters['from']);
-        }
-        if (isset($filters['until']) && $filters['until']) {
-            $query->whereDate('sales.sale_date', '<=', $filters['until']);
-        }
-
-        $saleDetails = $query->orderBy('sales.sale_date', 'desc')->get();
-
-        $data = [
-            ['Laporan Laba Rugi Penjualan - ' . now()->format('d/m/Y H:i')],
-            [''],
-            ['No. Penjualan', 'Tanggal', 'Kode Produk', 'Nama Produk', 'Pelanggan', 'Qty', 'HPP', 'Harga Jual', 'Total Penjualan', 'Total HPP', 'Laba Kotor', 'Margin (%)']
-        ];
-
-        foreach ($saleDetails as $detail) {
-            $totalCost = $detail->purchase_price * $detail->quantity;
-            $grossProfit = $detail->total_price - $totalCost;
-            $marginPercent = $detail->total_price > 0 ? ($grossProfit / $detail->total_price) * 100 : 0;
-            
-            $data[] = [
-                $detail->sale_number,
-                Carbon::parse($detail->sale_date)->format('d/m/Y'),
-                $detail->product_code,
-                $detail->product_name,
-                $detail->customer_name ?? 'Umum',
-                $detail->quantity,
-                $detail->purchase_price,
-                $detail->unit_price,
-                $detail->total_price,
-                $totalCost,
-                $grossProfit,
-                number_format($marginPercent, 2) . '%'
             ];
         }
 

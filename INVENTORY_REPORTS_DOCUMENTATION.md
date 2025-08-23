@@ -82,16 +82,10 @@ Telah ditambahkan `InventoryOverview` widget yang menampilkan:
 - `app/Models/PurchaseDetail.php` - Model detail pembelian
 
 ### Pages (Filament)
-- `app/Filament/Pages/InventoryReport.php` - Halaman laporan inventaris
-- `app/Filament/Pages/MonthlyPurchaseReport.php` - Halaman laporan pembelian
-- `app/Filament/Pages/SalesReport.php` - Halaman laporan penjualan
-- `app/Filament/Pages/ProfitLossReport.php` - Halaman laporan laba rugi
+- `app/Filament/Pages/InventoryReport.php` - Halaman laporan inventaris komprehensif (menggabungkan 4 laporan)
 
 ### Views
-- `resources/views/filament/pages/inventory-report.blade.php`
-- `resources/views/filament/pages/monthly-purchase-report.blade.php`
-- `resources/views/filament/pages/sales-report.blade.php`
-- `resources/views/filament/pages/profit-loss-report.blade.php`
+- `resources/views/filament/pages/inventory-report.blade.php` - Interface terpadu dengan tab navigation
 
 ### Services
 - `app/Services/ReportExportService.php` - Service untuk export data laporan
