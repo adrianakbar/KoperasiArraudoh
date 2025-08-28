@@ -14,7 +14,7 @@ class ListProductSales extends ListRecords
     {
         return [
             Actions\CreateAction::make()
-                ->label('Tambah Penjualan')
+                ->label('Tambah Data')
                 ->icon('heroicon-o-plus'),
         ];
     }

@@ -48,6 +48,8 @@ class AdminPanelProvider extends PanelProvider
                 \App\Filament\Resources\UserRoleResource::class,
                 \App\Filament\Resources\LoanResource::class,
                 \App\Filament\Resources\LoanTypeResource::class,
+                \App\Filament\Resources\ExpenseResource::class,
+                \App\Filament\Resources\ExpenseCategoryResource::class,
             ])
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([

@@ -3,122 +3,260 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ProductSalesResource\Pages;
+use App\Models\Product;
 use App\Models\Sale;
-use Filament\Forms;
+use App\Models\User;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Grid;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Section;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ViewField;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Filament\Forms\Components\Hidden;
+use Illuminate\Support\Facades\Auth;
 
 class ProductSalesResource extends Resource
 {
     protected static ?string $model = Sale::class;
+    protected static ?string $navigationIcon = 'heroicon-o-shopping-bag';
+    protected static ?string $modelLabel = 'Penjualan';
+    protected static ?string $pluralModelLabel = 'Daftar Penjualan';
 
-    protected static ?string $navigationIcon = 'heroicon-o-shopping-cart';
-    protected static ?string $navigationGroup = 'Barang & Inventaris';
-    protected static ?string $pluralLabel = 'Penjualan Produk';
+    public static function getNavigationGroup(): ?string
+    {
+        return 'Barang & Inventaris';
+    }
 
-    /**
-     * Fungsi helper untuk menghitung total pembayaran.
-     */
-    private static function calculateTotal(callable $set, callable $get): void
-{
-    $subtotal = (float) ($get('subtotal') ?? 0);
-    $discount = (float) ($get('discount_amount') ?? 0);
-    $tax      = (float) ($get('tax_amount') ?? 0);
-
-    $set('total_amount', $subtotal - $discount + $tax);
-}
-
+    public static function getNavigationLabel(): string
+    {
+        return 'Penjualan Produk';
+    }
 
     public static function form(Form $form): Form
     {
-        return $form
+        return $form->schema([
+            self::getGeneralInformationSection(),
+            self::getProductDetailsSection(),
+            self::getSummaryAndStatusSection(),
+            self::getAdditionalInformationSection(),
+        ]);
+    }
+
+    private static function getGeneralInformationSection(): Section
+    {
+        return Section::make('Informasi Umum')
             ->schema([
-                Hidden::make('cooperation_id')
-                    ->default(fn() => auth()->user()->cooperation_id)
-                    ->required(),
+                Grid::make(2)->schema([
+                    Select::make('customer_id')
+                        ->relationship('customer', 'name')
+                        ->label('Nama Pelanggan')
+                        ->searchable()
+                        ->preload()
+                        ->nullable(),
 
-                Forms\Components\TextInput::make('sale_number')
-                    ->label('Nomor Penjualan')
-                    ->default(fn () => 'SALE-' . now()->format('YmdHis'))
-                    ->required()
-                    ->unique(ignoreRecord: true),
+                    TextInput::make('customer_name')
+                        ->label('Nama Pelanggan (Manual)')
+                        ->nullable()
+                        ->helperText('Isi jika pelanggan belum terdaftar'),
 
-                Forms\Components\DatePicker::make('sale_date')
-                    ->label('Tanggal Penjualan')
-                    ->required(),
+                ]),
 
-                Forms\Components\TextInput::make('customer_name')
-                    ->label('Nama Pelanggan')
-                    ->required(),
+                Grid::make(2)->schema([
 
-                Forms\Components\TextInput::make('subtotal')
-                    ->label('Subtotal')
-                    ->numeric()
-                    ->default(0)
-                    ->reactive()
-                    ->afterStateUpdated(fn (callable $set, callable $get) =>
-                        self::calculateTotal($set, $get)
-                    )
-                    ->required(),
-
-                Forms\Components\TextInput::make('discount_amount')
-                    ->label('Jumlah Diskon')
-                    ->numeric()
-                    ->default(0)
-                    ->reactive()
-                    ->afterStateUpdated(fn (callable $set, callable $get) =>
-    self::calculateTotal($set, $get)
-            ),
-
-
-                Forms\Components\TextInput::make('tax_amount')
-                    ->label('Jumlah Pajak')
-                    ->numeric()
-                    ->default(0)
-                    ->reactive()
-                    ->afterStateUpdated(fn (callable $set, callable $get) =>
-    self::calculateTotal($set, $get)
-        ),
-
-
-                Forms\Components\TextInput::make('total_amount')
-                    ->label('Total Pembayaran')
-                    ->numeric()
-                    ->default(0)
-                    ->disabled()
-                    ->dehydrated()
-                    ->required(),
-
-                Forms\Components\Select::make('payment_method')
-                    ->label('Metode Pembayaran')
-                    ->options([
-                        'cash' => 'Tunai',
-                        'credit' => 'Kredit',
-                        'transfer' => 'Transfer Bank',
-                    ])
-                    ->required(),
-
-                Forms\Components\TextInput::make('processed_by')
-                    ->label('Diproses Oleh')
-                    ->default(auth()->user()->name)
-                    ->disabled(),
-
-                Forms\Components\Select::make('status')
-                    ->label('Status')
-                    ->options([
-                        'pending' => 'Menunggu',
-                        'completed' => 'Selesai',
-                        'cancelled' => 'Dibatalkan',
-                    ])
-                    ->default('pending'),
-
-                Forms\Components\Textarea::make('notes')
-                    ->label('Catatan')
-                    ->columnSpanFull(),
+                    Select::make('payment_method')
+                        ->label('Metode Pembayaran')
+                        ->options(self::getPaymentMethodOptions())
+                        ->required()
+                        ->default('cash'),
+                    DatePicker::make('sale_date')
+                        ->label('Tanggal Penjualan')
+                        ->default(now())
+                        ->required(),
+                ]),
             ]);
+    }
+
+    private static function getProductDetailsSection(): Section
+    {
+        return Section::make('Detail Produk')
+            ->schema([
+                Repeater::make('details')
+                    ->relationship()
+                    ->schema([
+                        Select::make('product_id')
+                            ->label('Produk')
+                            ->options(Product::query()->pluck('name', 'id'))
+                            ->required()
+                            ->reactive()
+                            ->searchable()
+                            ->afterStateUpdated(fn($state, Set $set) => $set('unit_price', Product::find($state)?->selling_price ?? 0))
+                            ->extraAttributes(['onkeydown' => 'if(event.key==="Enter"){event.preventDefault();}'])
+                            ->columnSpan(4),
+
+
+                        TextInput::make('quantity')
+                            ->label('Jumlah')
+                            ->numeric()
+                            ->required()
+                            ->default(1)
+                            ->minValue(1)
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(function (Get $get, Set $set) {
+                                self::updateDetailTotal($get, $set);
+                                self::updateTotalAmount($get, $set);
+                            })
+                            ->extraAttributes(['onkeydown' => 'if(event.key==="Enter"){event.preventDefault();}'])
+                            ->columnSpan(2),
+
+                        TextInput::make('unit_price')
+                            ->label('Harga Satuan')
+                            ->numeric()
+                            ->required()
+                            ->prefix('Rp')
+                            ->minValue(0)
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(function (Get $get, Set $set) {
+                                self::updateDetailTotal($get, $set);
+                                self::updateTotalAmount($get, $set);
+                            })
+                            ->extraAttributes(['onkeydown' => 'if(event.key==="Enter"){event.preventDefault();}'])
+                            ->columnSpan(2),
+
+
+
+                        TextInput::make('total_price')
+                            ->label('Total Harga')
+                            ->numeric()
+                            ->prefix('Rp')
+                            ->readonly()
+                            ->dehydrateStateUsing(fn(Get $get) => floatval($get('quantity') ?? 0) * floatval($get('unit_price') ?? 0))
+                            ->columnSpan(2),
+                    ])
+                    ->columns(10)
+                    ->addActionLabel('Tambah Item')
+                    ->deleteAction(fn($action) => $action->after(fn(Get $get, Set $set) => self::updateTotalAmount($get, $set)))
+                    ->minItems(1)
+                    ->afterStateUpdated(fn(Get $get, Set $set) => self::updateTotalAmount($get, $set)),
+            ]);
+    }
+
+    private static function getSummaryAndStatusSection(): Section
+    {
+        return Section::make('Ringkasan & Status')
+            ->schema([
+                Grid::make(3)->schema([
+                    TextInput::make('tax_amount')
+                        ->label('Pajak (%)')
+                        ->numeric()
+                        ->suffix('%')
+                        ->minValue(0)
+                        ->maxValue(100)
+                        ->default(0)
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(fn(Get $get, Set $set) => self::updateTotalAmount($get, $set)),
+
+                    TextInput::make('discount_amount')
+                        ->label('Diskon (%)')
+                        ->numeric()
+                        ->suffix('%')
+                        ->minValue(0)
+                        ->maxValue(100)
+                        ->default(0)
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(fn(Get $get, Set $set) => self::updateTotalAmount($get, $set)),
+
+                    ViewField::make('total_amount')
+                        ->label('Total Akhir')
+                        ->view('forms.components.total-amount')
+                        ->viewData([
+                            'getTotal' => function (Get $get) {
+                                $items = $get('details') ?? [];
+                                $subtotal = collect($items)->sum(fn($i) => ($i['quantity'] ?? 0) * ($i['unit_price'] ?? 0));
+
+                                $taxPercent = floatval($get('tax_amount') ?? 0);
+                                $discountPercent = floatval($get('discount_amount') ?? 0);
+
+                                $taxAmount = ($subtotal * $taxPercent) / 100;
+                                $discountAmount = ($subtotal * $discountPercent) / 100;
+
+                                return max(0, $subtotal + $taxAmount - $discountAmount);
+                            },
+                        ]),
+
+
+                ]),
+
+                Select::make('status')
+                    ->options(self::getStatusOptions())
+                    ->required()
+                    ->default('pending'),
+            ]);
+    }
+
+    private static function getAdditionalInformationSection(): Section
+    {
+        return Section::make('Informasi Tambahan')
+            ->schema([
+                Grid::make(2)->schema([
+                    Select::make('processed_by')
+                        ->label('Diproses Oleh')
+                        ->options(User::query()->pluck('name', 'id'))
+                        ->searchable()
+                        ->default(fn() => Auth::user()?->id),
+                    Hidden::make('cooperation_id')
+                        ->default(fn() => Auth::user()->cooperation_id),
+                ]),
+
+                // Hidden subtotal field untuk menyimpan nilai subtotal
+                Hidden::make('subtotal'),
+
+                Textarea::make('notes')
+                    ->label('Catatan')
+                    ->nullable()
+                    ->rows(3)
+                    ->maxLength(500),
+            ]);
+    }
+
+    public static function updateDetailTotal(Get $get, Set $set): void
+    {
+        $quantity = floatval($get('quantity') ?? 0);
+        $unitPrice = floatval($get('unit_price') ?? 0);
+        $set('total_price', $quantity * $unitPrice);
+    }
+
+    /**
+     * Update total amount with tax and discount calculations
+     */
+    public static function updateTotalAmount(Get $get, Set $set): void
+    {
+        $items = $get('details') ?? [];
+        $subtotal = collect($items)->sum('total_price');
+
+        // Set subtotal (hidden field)
+        $set('subtotal', $subtotal);
+
+        $taxPercent = floatval($get('tax_amount') ?? 0);
+        $discountPercent = floatval($get('discount_amount') ?? 0);
+
+        // Calculate tax and discount amounts
+        $taxAmount = ($subtotal * $taxPercent) / 100;
+        $discountAmount = ($subtotal * $discountPercent) / 100;
+
+        // Calculate final total
+        $totalAmount = $subtotal + $taxAmount - $discountAmount;
+
+        // Ensure total is not negative
+        $set('total_amount', max(0, $totalAmount));
     }
 
     public static function table(Table $table): Table
@@ -127,36 +265,106 @@ class ProductSalesResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('sale_number')
                     ->label('Nomor Penjualan')
-                    ->searchable(),
+                    ->searchable()
+                    ->sortable()
+                    ->copyable(),
+
+                Tables\Columns\TextColumn::make('customer.name')
+                    ->label('Pelanggan')
+                    ->searchable()
+                    ->sortable()
+                    ->toggleable()
+                    ->placeholder('Tidak ada'),
+
                 Tables\Columns\TextColumn::make('customer_name')
-                    ->label('Nama Pelanggan')
-                    ->searchable(),
+                    ->label('Nama Manual')
+                    ->searchable()
+                    ->sortable()
+                    ->toggleable()
+                    ->placeholder('Tidak ada'),
+
                 Tables\Columns\TextColumn::make('sale_date')
-                    ->label('Tanggal Penjualan')
-                    ->date(),
+                    ->label('Tanggal')
+                    ->date('d M Y')
+                    ->sortable(),
+
+                Tables\Columns\TextColumn::make('subtotal')
+                    ->label('Subtotal')
+                    ->money('IDR')
+                    ->sortable()
+                    ->toggleable(),
+
+                Tables\Columns\TextColumn::make('tax_amount')
+                    ->label('Pajak (%)')
+                    ->formatStateUsing(fn($state) => $state . '%')
+                    ->sortable()
+                    ->toggleable(),
+
+                Tables\Columns\TextColumn::make('discount_amount')
+                    ->label('Diskon (%)')
+                    ->formatStateUsing(fn($state) => $state . '%')
+                    ->sortable()
+                    ->toggleable(),
+
                 Tables\Columns\TextColumn::make('total_amount')
-                    ->label('Total Pembayaran')
-                    ->money('idr', true),
+                    ->label('Total Akhir')
+                    ->money('IDR')
+                    ->sortable(),
+
+                Tables\Columns\TextColumn::make('payment_method')
+                    ->label('Pembayaran')
+                    ->formatStateUsing(fn(string $state): string => self::getPaymentMethodLabel($state))
+                    ->badge()
+                    ->color(fn(string $state): string => match ($state) {
+                        'cash' => 'success',
+                        'transfer' => 'info',
+                        'credit_card', 'debit_card' => 'warning',
+                        'e_wallet' => 'primary',
+                        default => 'gray',
+                    })
+                    ->toggleable(),
+
                 Tables\Columns\BadgeColumn::make('status')
-                    ->label('Status')
+                    ->formatStateUsing(fn(string $state): string => self::getStatusLabel($state))
                     ->colors([
-                        'primary' => 'pending',
+                        'warning' => 'pending',
                         'success' => 'completed',
                         'danger' => 'cancelled',
+                    ]),
+            ])
+            ->filters([
+                Tables\Filters\SelectFilter::make('status')
+                    ->options(self::getStatusOptions()),
+
+                Tables\Filters\SelectFilter::make('payment_method')
+                    ->label('Metode Pembayaran')
+                    ->options(self::getPaymentMethodOptions()),
+
+                Tables\Filters\Filter::make('sale_date')
+                    ->form([
+                        DatePicker::make('from')->label('Dari Tanggal'),
+                        DatePicker::make('until')->label('Sampai Tanggal'),
                     ])
-                    ->formatStateUsing(fn ($state) => match ($state) {
-                        'pending' => 'Menunggu',
-                        'completed' => 'Selesai',
-                        'cancelled' => 'Dibatalkan',
-                        default => $state,
+                    ->query(function ($query, array $data) {
+                        return $query
+                            ->when($data['from'], fn($query) => $query->whereDate('sale_date', '>=', $data['from']))
+                            ->when($data['until'], fn($query) => $query->whereDate('sale_date', '<=', $data['until']));
                     }),
             ])
             ->actions([
+                Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
+                Tables\Actions\DeleteAction::make(),
             ])
             ->bulkActions([
                 Tables\Actions\DeleteBulkAction::make(),
-            ]);
+            ])
+            ->defaultSort('sale_date', 'desc');
+    }
+
+    public static function getRelations(): array
+    {
+        return [];
     }
 
     public static function getPages(): array
@@ -166,5 +374,47 @@ class ProductSalesResource extends Resource
             'create' => Pages\CreateProductSales::route('/create'),
             'edit' => Pages\EditProductSales::route('/{record}/edit'),
         ];
+    }
+
+    private static function getPaymentMethodOptions(): array
+    {
+        return [
+            'cash' => 'Tunai',
+            'transfer' => 'Transfer Bank',
+            'credit_card' => 'Kartu Kredit',
+            'debit_card' => 'Kartu Debit',
+            'e_wallet' => 'E-Wallet',
+        ];
+    }
+
+    private static function getStatusOptions(): array
+    {
+        return [
+            'pending' => 'Dalam Proses',
+            'completed' => 'Selesai',
+            'cancelled' => 'Dibatalkan',
+        ];
+    }
+
+    private static function getPaymentMethodLabel(string $state): string
+    {
+        return match ($state) {
+            'cash' => 'Tunai',
+            'transfer' => 'Transfer',
+            'credit_card' => 'Kartu Kredit',
+            'debit_card' => 'Kartu Debit',
+            'e_wallet' => 'E-Wallet',
+            default => $state,
+        };
+    }
+
+    private static function getStatusLabel(string $state): string
+    {
+        return match ($state) {
+            'pending' => 'Diproses',
+            'completed' => 'Selesai',
+            'cancelled' => 'Dibatalkan',
+            default => $state,
+        };
     }
 }

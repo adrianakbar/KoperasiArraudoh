@@ -13,6 +13,10 @@ class EditProductSales extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Actions\ViewAction::make()
+                ->label('Lihat Data')
+                ->icon('heroicon-o-eye')
+                ->color('info'),
             Actions\DeleteAction::make()
                 ->label('Hapus Data')
                 ->icon('heroicon-o-trash')
