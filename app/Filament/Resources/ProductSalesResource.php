@@ -174,25 +174,23 @@ class ProductSalesResource extends Resource
                         ->live(onBlur: true)
                         ->afterStateUpdated(fn(Get $get, Set $set) => self::updateTotalAmount($get, $set)),
 
-                    ViewField::make('total_amount')
+                    TextInput::make('total_amount')
                         ->label('Total Akhir')
-                        ->view('forms.components.total-amount')
-                        ->viewData([
-                            'getTotal' => function (Get $get) {
-                                $items = $get('details') ?? [];
-                                $subtotal = collect($items)->sum(fn($i) => ($i['quantity'] ?? 0) * ($i['unit_price'] ?? 0));
+                        ->prefix('Rp')
+                        ->numeric()
+                        ->readonly()
+                        ->dehydrateStateUsing(function (Get $get) {
+                            $items = $get('details') ?? [];
+                            $subtotal = collect($items)->sum(fn($i) => ($i['quantity'] ?? 0) * ($i['unit_price'] ?? 0));
 
-                                $taxPercent = floatval($get('tax_amount') ?? 0);
-                                $discountPercent = floatval($get('discount_amount') ?? 0);
+                            $taxPercent = floatval($get('tax_amount') ?? 0);
+                            $discountPercent = floatval($get('discount_amount') ?? 0);
 
-                                $taxAmount = ($subtotal * $taxPercent) / 100;
-                                $discountAmount = ($subtotal * $discountPercent) / 100;
+                            $taxAmount = ($subtotal * $taxPercent) / 100;
+                            $discountAmount = ($subtotal * $discountPercent) / 100;
 
-                                return max(0, $subtotal + $taxAmount - $discountAmount);
-                            },
-                        ]),
-
-
+                            return max(0, $subtotal + $taxAmount - $discountAmount);
+                        }),
                 ]),
 
                 Select::make('status')
