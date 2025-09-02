@@ -13,14 +13,17 @@ class EditProductSales extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\ViewAction::make()
-                ->label('Lihat Data')
-                ->icon('heroicon-o-eye')
-                ->color('info'),
             Actions\DeleteAction::make()
                 ->label('Hapus Data')
                 ->icon('heroicon-o-trash')
                 ->color('danger'),
+
+            Actions\Action::make('printReceipt')
+                ->label('Cetak Struk')
+                ->icon('heroicon-o-printer')
+                ->color('success')
+                ->url(fn (): string => route('sales.print', $this->record))
+                ->openUrlInNewTab(),
         ];
     }
 }

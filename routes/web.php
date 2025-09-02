@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\MemberCardController;
 use App\Http\Controllers\SavingsReceiptController;
+use App\Http\Controllers\SalePrintController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -17,6 +18,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/savings/{transaction}/print', [SavingsReceiptController::class, 'print'])
         ->name('savings.print');
+
+    Route::get('/sales/{sale}/print', [SalePrintController::class, 'print'])
+    ->name('sales.print');
+
 
     // Debug route
     Route::get('/debug-permissions', function () {
