@@ -22,6 +22,7 @@ use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Filament\Tables\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Auth;
 
@@ -400,6 +401,11 @@ class ProductSalesResource extends Resource
                     }),
             ])
             ->actions([
+                Action::make('print')
+                    ->label('Print')
+                    ->icon('heroicon-o-printer')
+                    ->url(fn($record) => route('sales.print', $record), true)
+                    ->color('success'),
                 Tables\Actions\Action::make('complete_sale')
                     ->label('Selesaikan Penjualan')
                     ->icon('heroicon-o-check-circle')
