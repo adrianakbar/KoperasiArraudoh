@@ -22,6 +22,7 @@ use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Auth;
 
 class ProductSalesResource extends Resource
@@ -94,11 +95,17 @@ class ProductSalesResource extends Resource
                     ->schema([
                         Select::make('product_id')
                             ->label('Produk')
-                            ->options(Product::query()->pluck('name', 'id'))
+                            ->options(Product::query()->where('current_stock', '>', 0)->pluck('name', 'id'))
                             ->required()
                             ->reactive()
                             ->searchable()
-                            ->afterStateUpdated(fn($state, Set $set) => $set('unit_price', Product::find($state)?->selling_price ?? 0))
+                            ->afterStateUpdated(function($state, Set $set) {
+                                $product = Product::find($state);
+                                if ($product) {
+                                    $set('unit_price', $product->selling_price ?? 0);
+                                    $set('max_quantity', $product->current_stock);
+                                }
+                            })
                             ->extraAttributes(['onkeydown' => 'if(event.key==="Enter"){event.preventDefault();}'])
                             ->columnSpan(4),
 
@@ -109,12 +116,36 @@ class ProductSalesResource extends Resource
                             ->required()
                             ->default(1)
                             ->minValue(1)
+                            ->reactive()
                             ->live(onBlur: true)
+                            ->rules([
+                                function (Get $get) {
+                                    return function (string $attribute, $value, \Closure $fail) use ($get) {
+                                        $productId = $get('product_id');
+                                        if ($productId) {
+                                            $product = Product::find($productId);
+                                            if ($product && $value > $product->current_stock) {
+                                                $fail("Jumlah tidak boleh lebih dari stok yang tersedia ({$product->current_stock}).");
+                                            }
+                                        }
+                                    };
+                                },
+                            ])
                             ->afterStateUpdated(function (Get $get, Set $set) {
                                 self::updateDetailTotal($get, $set);
                                 self::updateTotalAmount($get, $set);
                             })
                             ->extraAttributes(['onkeydown' => 'if(event.key==="Enter"){event.preventDefault();}'])
+                            ->helperText(function (Get $get) {
+                                $productId = $get('product_id');
+                                if ($productId) {
+                                    $product = Product::find($productId);
+                                    if ($product) {
+                                        return "Stok tersedia: {$product->current_stock}";
+                                    }
+                                }
+                                return null;
+                            })
                             ->columnSpan(2),
 
                         TextInput::make('unit_price')
@@ -138,6 +169,8 @@ class ProductSalesResource extends Resource
                             ->numeric()
                             ->prefix('Rp')
                             ->readonly()
+                            ->default(0)
+                            ->dehydrated(true)
                             ->dehydrateStateUsing(fn(Get $get) => floatval($get('quantity') ?? 0) * floatval($get('unit_price') ?? 0))
                             ->columnSpan(2),
                     ])
@@ -161,6 +194,7 @@ class ProductSalesResource extends Resource
                         ->minValue(0)
                         ->maxValue(100)
                         ->default(0)
+                        ->dehydrated(true)
                         ->live(onBlur: true)
                         ->afterStateUpdated(fn(Get $get, Set $set) => self::updateTotalAmount($get, $set)),
 
@@ -171,6 +205,7 @@ class ProductSalesResource extends Resource
                         ->minValue(0)
                         ->maxValue(100)
                         ->default(0)
+                        ->dehydrated(true)
                         ->live(onBlur: true)
                         ->afterStateUpdated(fn(Get $get, Set $set) => self::updateTotalAmount($get, $set)),
 
@@ -179,6 +214,8 @@ class ProductSalesResource extends Resource
                         ->prefix('Rp')
                         ->numeric()
                         ->readonly()
+                        ->default(0)
+                        ->dehydrated(true)
                         ->dehydrateStateUsing(function (Get $get) {
                             $items = $get('details') ?? [];
                             $subtotal = collect($items)->sum(fn($i) => ($i['quantity'] ?? 0) * ($i['unit_price'] ?? 0));
@@ -215,7 +252,9 @@ class ProductSalesResource extends Resource
                 ]),
 
                 // Hidden subtotal field untuk menyimpan nilai subtotal
-                Hidden::make('subtotal'),
+                Hidden::make('subtotal')
+                    ->default(0)
+                    ->dehydrated(true),
 
                 Textarea::make('notes')
                     ->label('Catatan')
@@ -286,6 +325,12 @@ class ProductSalesResource extends Resource
                     ->date('d M Y')
                     ->sortable(),
 
+                Tables\Columns\TextColumn::make('details_count')
+                    ->label('Jml Item')
+                    ->counts('details')
+                    ->badge()
+                    ->color('info'),
+
                 Tables\Columns\TextColumn::make('subtotal')
                     ->label('Subtotal')
                     ->money('IDR')
@@ -338,6 +383,11 @@ class ProductSalesResource extends Resource
                     ->label('Metode Pembayaran')
                     ->options(self::getPaymentMethodOptions()),
 
+                Tables\Filters\Filter::make('pending_sales')
+                    ->label('⏳ Menunggu Penyelesaian')
+                    ->query(fn($query) => $query->where('status', 'pending'))
+                    ->toggle(),
+
                 Tables\Filters\Filter::make('sale_date')
                     ->form([
                         DatePicker::make('from')->label('Dari Tanggal'),
@@ -350,9 +400,44 @@ class ProductSalesResource extends Resource
                     }),
             ])
             ->actions([
+                Tables\Actions\Action::make('complete_sale')
+                    ->label('Selesaikan Penjualan')
+                    ->icon('heroicon-o-check-circle')
+                    ->color('success')
+                    ->visible(fn($record) => $record->status === 'pending')
+                    ->requiresConfirmation()
+                    ->modalHeading('Konfirmasi Penyelesaian Penjualan')
+                    ->modalDescription('Apakah Anda yakin ingin menyelesaikan penjualan ini? Stok produk akan otomatis berkurang.')
+                    ->action(function ($record) {
+                        $insufficientStock = [];
+                        foreach ($record->details()->with('product')->get() as $detail) {
+                            $product = $detail->product->fresh();
+                            if ($product->current_stock < $detail->quantity) {
+                                $insufficientStock[] = "{$product->name} (stok saat ini: {$product->current_stock}, dibutuhkan: {$detail->quantity})";
+                            }
+                        }
+
+                        if (!empty($insufficientStock)) {
+                            Notification::make()
+                                ->danger()
+                                ->title('Stok tidak mencukupi!')
+                                ->body('Produk berikut stoknya tidak mencukupi: ' . implode(', ', $insufficientStock))
+                                ->persistent()
+                                ->send();
+                            return;
+                        }
+
+                        $record->update(['status' => 'completed']);
+
+                        Notification::make()
+                            ->success()
+                            ->title('Penjualan berhasil diselesaikan!')
+                            ->body('Stok produk telah dikurangi otomatis.')
+                            ->send();
+                    }),
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+                Tables\Actions\DeleteAction::make()
             ])
             ->bulkActions([
                 Tables\Actions\DeleteBulkAction::make(),

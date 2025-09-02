@@ -14,19 +14,40 @@ class Sale extends Model
         'processed_by', 'status', 'notes'
     ];
     protected $casts = ['sale_date' => 'date'];
-    
-    public function details(): HasMany 
-    { 
-        return $this->hasMany(SaleDetail::class); 
+
+    /**
+     * Check if sale is completed
+     */
+    public function isCompleted(): bool
+    {
+        return $this->status === 'completed';
     }
-    
-    public function customer(): BelongsTo 
-    { 
-        return $this->belongsTo(User::class, 'customer_id'); 
+
+    /**
+     * Get status label for display
+     */
+    public function getStatusLabelAttribute(): string
+    {
+        return match ($this->status) {
+            'pending' => 'Dalam Proses',
+            'completed' => 'Selesai',
+            'cancelled' => 'Dibatalkan',
+            default => $this->status,
+        };
     }
-    
-    public function cooperation(): BelongsTo 
-    { 
-        return $this->belongsTo(Cooperation::class, 'cooperation_id'); 
+
+    public function details(): HasMany
+    {
+        return $this->hasMany(SaleDetail::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'customer_id');
+    }
+
+    public function cooperation(): BelongsTo
+    {
+        return $this->belongsTo(Cooperation::class, 'cooperation_id');
     }
 }
