@@ -21,6 +21,8 @@ use Filament\Tables;
 use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 class ProductPurchaseResource extends Resource
@@ -85,6 +87,7 @@ class ProductPurchaseResource extends Resource
                         TextInput::make('quantity')
                             ->label('Jumlah')
                             ->numeric()->required()->default(1)->live(onBlur: true)
+                            ->extraInputAttributes(['onkeypress' => 'if(event.keyCode == 13) { event.preventDefault(); this.blur(); }'])
                             ->afterStateUpdated(function (Get $get, Set $set) {
                                 self::updateDetailTotal($get, $set);
                                 self::updateTotals($get, $set);
@@ -94,6 +97,7 @@ class ProductPurchaseResource extends Resource
                         TextInput::make('unit_price')
                             ->label('Harga Satuan')
                             ->numeric()->required()->prefix('Rp')->live(onBlur: true)
+                            ->extraInputAttributes(['onkeypress' => 'if(event.keyCode == 13) { event.preventDefault(); this.blur(); }'])
                             ->afterStateUpdated(function (Get $get, Set $set) {
                                 self::updateDetailTotal($get, $set);
                                 self::updateTotals($get, $set);
@@ -103,6 +107,7 @@ class ProductPurchaseResource extends Resource
                         TextInput::make('total_price')
                             ->label('Total Harga')
                             ->numeric()->prefix('Rp')->readonly()
+                            ->default(0)->dehydrated(true)
                             ->columnSpan(2),
                     ])
                     ->columns(10)
@@ -112,13 +117,19 @@ class ProductPurchaseResource extends Resource
 
             Section::make('Ringkasan & Status')->schema([
                 Grid::make(3)->schema([
-                    TextInput::make('total_amount')->label('Subtotal')->numeric()->prefix('Rp')->readonly(),
                     TextInput::make('tax_amount')->label('Pajak')->numeric()->prefix('Rp')->live(onBlur: true)
+                        ->default(0)->dehydrated(true)
+                        ->extraInputAttributes(['onkeypress' => 'if(event.keyCode == 13) { event.preventDefault(); this.blur(); }'])
                         ->afterStateUpdated(fn(Get $get, Set $set) => self::updateTotals($get, $set)),
                     TextInput::make('discount_amount')->label('Diskon')->numeric()->prefix('Rp')->live(onBlur: true)
+                        ->default(0)->dehydrated(true)
+                        ->extraInputAttributes(['onkeypress' => 'if(event.keyCode == 13) { event.preventDefault(); this.blur(); }'])
                         ->afterStateUpdated(fn(Get $get, Set $set) => self::updateTotals($get, $set)),
+                    TextInput::make('total_amount')->label('Subtotal')->numeric()->prefix('Rp')->readonly()
+                        ->default(0)->dehydrated(true),
                 ]),
-                TextInput::make('grand_total')->label('Grand Total')->numeric()->prefix('Rp')->readonly(),
+                TextInput::make('grand_total')->label('Grand Total')->numeric()->prefix('Rp')->readonly()
+                    ->default(0)->dehydrated(true),
 
                 Select::make('status')
                     ->options([
@@ -134,7 +145,7 @@ class ProductPurchaseResource extends Resource
                 Textarea::make('notes')->label(false),
             ]),
 
-            Hidden::make('cooperation_id')->default(fn() => auth()->user()->cooperation_id),
+            Hidden::make('cooperation_id')->default(fn() => Auth::user()?->cooperation_id ?? 1),
         ]);
     }
 
@@ -159,6 +170,11 @@ class ProductPurchaseResource extends Resource
                 TextColumn::make('purchase_number')->label('Nomor Pembelian')->searchable()->sortable(),
                 TextColumn::make('supplier.name')->label('Supplier')->searchable()->sortable(),
                 TextColumn::make('purchase_date')->label('Tanggal')->date('d M Y')->sortable(),
+                TextColumn::make('details_count')
+                    ->label('Jml Item')
+                    ->counts('details')
+                    ->badge()
+                    ->color('info'),
                 TextColumn::make('grand_total')->label('Grand Total')->money('IDR')->sortable(),
 
                 BadgeColumn::make('status')
@@ -176,8 +192,40 @@ class ProductPurchaseResource extends Resource
                         'danger' => 'cancelled',
                     ]),
             ])
-            ->filters([])
-            ->actions([Tables\Actions\EditAction::make(), Tables\Actions\ViewAction::make()])
+            ->filters([
+                Tables\Filters\SelectFilter::make('status')
+                    ->label('Status Pembelian')
+                    ->options([
+                        'pending' => 'Dalam Proses',
+                        'received' => 'Diterima',
+                        'cancelled' => 'Dibatalkan',
+                    ]),
+                Tables\Filters\Filter::make('pending_purchases')
+                    ->label('⏳ Menunggu Penerimaan')
+                    ->query(fn($query) => $query->where('status', 'pending'))
+                    ->toggle(),
+            ])
+            ->actions([
+                Tables\Actions\Action::make('mark_received')
+                    ->label('Terima Barang')
+                    ->icon('heroicon-o-check-circle')
+                    ->color('success')
+                    ->visible(fn($record) => $record->status === 'pending')
+                    ->requiresConfirmation()
+                    ->modalHeading('Konfirmasi Penerimaan Barang')
+                    ->modalDescription('Apakah Anda yakin ingin menandai pembelian ini sebagai diterima? Stok produk akan otomatis bertambah.')
+                    ->action(function ($record) {
+                        $record->update(['status' => 'received']);
+
+                        Notification::make()
+                            ->success()
+                            ->title('Pembelian berhasil diterima!')
+                            ->body('Stok produk telah diperbarui otomatis.')
+                            ->send();
+                    }),
+                Tables\Actions\EditAction::make(),
+                Tables\Actions\ViewAction::make()
+            ])
             ->bulkActions([
                 Tables\Actions\DeleteBulkAction::make(),
             ]);

@@ -15,6 +15,27 @@ class Purchase extends Model
     ];
     protected $casts = ['purchase_date' => 'date'];
     
+    /**
+     * Check if purchase is received (completed)
+     */
+    public function isReceived(): bool
+    {
+        return $this->status === 'received';
+    }
+    
+    /**
+     * Get status label for display
+     */
+    public function getStatusLabelAttribute(): string
+    {
+        return match ($this->status) {
+            'pending' => 'Dalam Proses',
+            'received' => 'Diterima',
+            'cancelled' => 'Dibatalkan',
+            default => $this->status,
+        };
+    }
+    
     public function details(): HasMany 
     { 
         return $this->hasMany(PurchaseDetail::class); 
