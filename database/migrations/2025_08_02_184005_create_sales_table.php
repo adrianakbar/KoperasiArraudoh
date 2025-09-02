@@ -17,7 +17,6 @@ return new class extends Migration
             $table->foreignId('customer_id')->nullable()->constrained('users')->onDelete('set null');
             $table->string('sale_number', 50)->unique();
             $table->date('sale_date');
-            $table->string('customer_name')->nullable();
             $table->decimal('subtotal', 15, 2);
             $table->decimal('discount_amount', 15, 2)->default(0);
             $table->decimal('tax_amount', 15, 2)->default(0);

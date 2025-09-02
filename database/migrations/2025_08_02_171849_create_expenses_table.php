@@ -16,7 +16,6 @@ return new class extends Migration
             $table->foreignId('cooperation_id')->constrained()->onDelete('cascade');
             $table->foreignId('expense_category_id')->constrained()->onDelete('restrict');
             $table->string('expense_number', 50)->unique();
-            $table->text('description');
             $table->decimal('amount', 15, 2);
             $table->date('expense_date');
             $table->string('receipt_number', 50)->nullable();

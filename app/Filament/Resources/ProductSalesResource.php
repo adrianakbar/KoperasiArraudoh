@@ -65,11 +65,6 @@ class ProductSalesResource extends Resource
                         ->preload()
                         ->nullable(),
 
-                    TextInput::make('customer_name')
-                        ->label('Nama Pelanggan (Manual)')
-                        ->nullable()
-                        ->helperText('Isi jika pelanggan belum terdaftar'),
-
                 ]),
 
                 Grid::make(2)->schema([

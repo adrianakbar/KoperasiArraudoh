@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('cooperation_id')->constrained()->onDelete('cascade');
             $table->string('name', 100);
-            $table->string('code', 20);
+            $table->string('code', 50)->unique();
             $table->text('description')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
