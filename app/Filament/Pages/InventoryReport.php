@@ -32,7 +32,7 @@ class InventoryReport extends Page implements Tables\Contracts\HasTable, Forms\C
     use InteractsWithTable, InteractsWithForms;
 
     protected static ?string $navigationIcon = 'heroicon-o-clipboard-document-list';
-    protected static ?string $navigationLabel = 'Laporan Inventaris';
+    protected static ?string $navigationLabel = 'Laporan Barang & Inventaris';
     protected static string $view = 'filament.pages.inventory-report';
     protected static ?string $title = 'Laporan Inventaris Komprehensif';
 

@@ -27,7 +27,7 @@ class LoanReport extends Page implements Tables\Contracts\HasTable, Forms\Contra
     use InteractsWithTable, InteractsWithForms;
 
     protected static ?string $navigationIcon = 'heroicon-o-credit-card';
-    protected static ?string $navigationLabel = 'Laporan Pinjaman';
+    protected static ?string $navigationLabel = 'Laporan Pinjaman & Cicilan';
     protected static string $view = 'filament.pages.loan-report';
     protected static ?string $title = 'Laporan Pinjaman & Cicilan';
 
