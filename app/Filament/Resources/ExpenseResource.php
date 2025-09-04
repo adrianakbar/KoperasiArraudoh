@@ -13,7 +13,6 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Textarea;
-use Illuminate\Database\Eloquent\Builder;
 use App\Filament\Resources\ExpenseResource\Pages;
 
 class ExpenseResource extends Resource
@@ -37,14 +36,10 @@ class ExpenseResource extends Resource
                 ->relationship('category', 'name')
                 ->required(),
 
-            TextInput::make('expense_number')
-                ->label('No. Pengeluaran')
-                ->unique(ignoreRecord: true)
-                ->required(),
-
             TextInput::make('receipt_number')
                 ->label('No. Kwitansi')
-                ->maxLength(100),
+                ->maxLength(100)
+                ->nullable(),
 
             TextInput::make('recipient')
                 ->label('Penerima')
@@ -79,10 +74,6 @@ class ExpenseResource extends Resource
                     'rejected' => 'Ditolak',
                 ])
                 ->default('pending'),
-
-            Textarea::make('description')
-                ->label('Deskripsi')
-                ->maxLength(500),
 
             Textarea::make('notes')
                 ->label('Catatan Tambahan')
@@ -126,27 +117,27 @@ class ExpenseResource extends Resource
                     'success' => 'approved',
                     'danger'  => 'rejected',
                 ])
-                ->formatStateUsing(fn ($state) => match ($state) {
+                ->formatStateUsing(fn($state) => match ($state) {
                     'pending' => 'Pending',
                     'approved' => 'Disetujui',
                     'rejected' => 'Ditolak',
                     default => $state,
                 }),
         ])
-        ->filters([
-            Tables\Filters\SelectFilter::make('expense_category_id')
-                ->label('Kategori')
-                ->relationship('category', 'name'),
+            ->filters([
+                Tables\Filters\SelectFilter::make('expense_category_id')
+                    ->label('Kategori')
+                    ->relationship('category', 'name'),
 
-            Tables\Filters\SelectFilter::make('status')
-                ->label('Status')
-                ->options([
-                    'pending' => 'Pending',
-                    'approved' => 'Disetujui',
-                    'rejected' => 'Ditolak',
-                ]),
-        ])
-        ->defaultSort('expense_date', 'desc');
+                Tables\Filters\SelectFilter::make('status')
+                    ->label('Status')
+                    ->options([
+                        'pending' => 'Pending',
+                        'approved' => 'Disetujui',
+                        'rejected' => 'Ditolak',
+                    ]),
+            ])
+            ->defaultSort('expense_date', 'desc');
     }
 
     public static function getRelations(): array

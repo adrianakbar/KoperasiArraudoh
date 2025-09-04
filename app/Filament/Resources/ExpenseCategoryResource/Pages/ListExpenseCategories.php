@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\ExpenseCategoryResource\Pages;
 
 use App\Filament\Resources\ExpenseCategoryResource;
-use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Actions\CreateAction;
 
 class ListExpenseCategories extends ListRecords
 {
@@ -13,7 +13,7 @@ class ListExpenseCategories extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Actions\CreateAction::make(),
+            CreateAction::make()->label('Tambah Jenis Pengeluaran'),
         ];
     }
 }

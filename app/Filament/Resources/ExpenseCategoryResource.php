@@ -18,10 +18,9 @@ use Filament\Tables\Columns\IconColumn;
 class ExpenseCategoryResource extends Resource
 {
     protected static ?string $model = ExpenseCategory::class;
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-banknotes';
     protected static ?string $navigationGroup = 'Transaksi';
     protected static ?string $pluralLabel = 'Jenis Pengeluaran';
-    protected static ?string $label = 'Jenis Pengeluaran';
 
     public static function form(Form $form): Form
     {
@@ -36,27 +35,24 @@ class ExpenseCategoryResource extends Resource
                 ->required()
                 ->maxLength(255),
 
-            TextInput::make('code')
-                ->label('Kode')
-                ->unique(ignoreRecord: true)
-                ->maxLength(50),
-
             Textarea::make('description')
                 ->label('Deskripsi')
                 ->maxLength(500),
 
             Toggle::make('is_active')
                 ->label('Aktif')
-                ->default(true),
+                ->default(true)
+                ->inline(false),
+
         ]);
     }
 
     public static function table(Table $table): Table
     {
         return $table->columns([
-            TextColumn::make('id')
-                ->sortable()
-                ->label('ID'),
+            TextColumn::make('no')
+                ->label('No')
+                ->rowIndex(),
 
             TextColumn::make('cooperation.name')
                 ->label('Koperasi')
@@ -82,18 +78,24 @@ class ExpenseCategoryResource extends Resource
                 ->dateTime('d M Y H:i')
                 ->sortable(),
         ])
-        ->filters([
-            Tables\Filters\TernaryFilter::make('is_active')
-                ->label('Aktif'),
-        ])
-        ->defaultSort('created_at', 'desc');
+            ->filters([
+                Tables\Filters\TernaryFilter::make('is_active')
+                    ->label('Aktif'),
+            ])
+            ->defaultSort('created_at', 'desc')
+            ->actions([
+                Tables\Actions\EditAction::make(),  
+                Tables\Actions\DeleteAction::make(),
+            ])
+            ->bulkActions([
+                Tables\Actions\DeleteBulkAction::make(),
+            ]);
     }
+
 
     public static function getRelations(): array
     {
         return [
-            // Kalau mau nanti bisa tambahkan RelationManager ke Expense
-            // ExpenseRelationManager::class,
         ];
     }
 

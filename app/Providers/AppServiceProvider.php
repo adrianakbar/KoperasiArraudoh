@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Models\Sale;
 use App\Observers\ProductObserver;
 use App\Observers\PurchaseObserver;
+use App\Observers\SaleObserver;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -23,7 +25,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Product::observe(ProductObserver::class);
-        Purchase::observe(PurchaseObserver::class);
+        // Registrasi observer dengan cara eksplisit
+        \App\Models\Product::observe(\App\Observers\ProductObserver::class);
+        \App\Models\Purchase::observe(\App\Observers\PurchaseObserver::class);
+        \App\Models\Sale::observe(\App\Observers\SaleObserver::class);
     }
 }
