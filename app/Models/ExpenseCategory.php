@@ -32,6 +32,19 @@ class ExpenseCategory extends Model
             }
         });
     }
+
+    public static function getDefaultPurchaseCategory($cooperationId = null): self
+    {
+        return static::firstOrCreate(
+            ['name' => 'Pembelian Barang'],
+            [
+                'cooperation_id' => $cooperationId ?? 1,
+                'description'    => 'Pengeluaran untuk pembelian barang',
+                'is_active'      => true,
+            ]
+        );
+    }
+
     /**
      * Relasi: Kategori ini milik satu Koperasi (Cooperation).
      */

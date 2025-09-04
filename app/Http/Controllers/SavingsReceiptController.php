@@ -13,7 +13,6 @@ class SavingsReceiptController extends Controller
         $pdf = PDF::loadView('savings.receipt', [
             'transaction' => $transaction->load(['user', 'savingsType', 'processedBy']),
         ]);
-
         return $pdf->stream('receipt-'.$transaction->transaction_number.'.pdf');
     }
 }

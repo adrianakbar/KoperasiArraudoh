@@ -215,12 +215,20 @@ class ProductPurchaseResource extends Resource
                     ->modalHeading('Konfirmasi Penerimaan Barang')
                     ->modalDescription('Apakah Anda yakin ingin menandai pembelian ini sebagai diterima? Stok produk akan otomatis bertambah.')
                     ->action(function ($record) {
+                        // Update status pembelian
                         $record->update(['status' => 'received']);
 
-                        Notification::make()
+                        // Update Expense terkait
+                        \App\Models\Expense::where('receipt_number', $record->invoice_number)
+                            ->update([
+                                'status' => 'approved',
+                                'notes'  => "Pengeluaran disetujui otomatis setelah barang diterima untuk {$record->purchase_number}",
+                            ]);
+
+                        \Filament\Notifications\Notification::make()
                             ->success()
                             ->title('Pembelian berhasil diterima!')
-                            ->body('Stok produk telah diperbarui otomatis.')
+                            ->body('Stok produk dan data pengeluaran telah diperbarui otomatis.')
                             ->send();
                     }),
                 Tables\Actions\EditAction::make(),
