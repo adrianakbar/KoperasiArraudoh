@@ -50,6 +50,9 @@ class AdminPanelProvider extends PanelProvider
                 \App\Filament\Resources\LoanTypeResource::class,
                 \App\Filament\Resources\ExpenseResource::class,
                 \App\Filament\Resources\ExpenseCategoryResource::class,
+                \App\Filament\Resources\ActivityLogResource::class,
+                \App\Filament\Resources\AuthLogResource::class,
+                \App\Filament\Resources\DataChangeLogResource::class,
             ])
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([

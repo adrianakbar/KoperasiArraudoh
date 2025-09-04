@@ -11,7 +11,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Register audit trail middleware for web routes
+        $middleware->web(append: [
+            \App\Http\Middleware\LogUserActivity::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
