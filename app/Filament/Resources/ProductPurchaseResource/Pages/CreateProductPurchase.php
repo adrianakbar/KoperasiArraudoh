@@ -4,6 +4,8 @@ namespace App\Filament\Resources\ProductPurchaseResource\Pages;
 
 use App\Filament\Resources\ProductPurchaseResource;
 use App\Models\Purchase;
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use Filament\Actions;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Facades\Auth;
@@ -34,5 +36,24 @@ class CreateProductPurchase extends CreateRecord
         $data['grand_total'] = $data['grand_total'] ?? 0;
 
         return $data;
+    }
+
+     protected function afterCreate(): void
+    {
+        $purchase = $this->record;
+
+        $category = \App\Models\ExpenseCategory::getDefaultPurchaseCategory($purchase->cooperation_id ?? 1);
+
+        Expense::create([
+            'cooperation_id'      => $purchase->cooperation_id ?? 1,
+            'expense_category_id' => $category->id,
+            'amount'              => $purchase->grand_total,
+            'expense_date'        => now(),
+            'receipt_number'      => $purchase->invoice_number,
+            'recipient'           => $purchase->supplier_name ?? 'Unknown', // kalau ada field supplier
+            'processed_by'        => $purchase->processed_by,
+            'status'              => 'pending',
+            'notes'               => "Otomatis dari pembelian {$purchase->purchase_number}",
+        ]);
     }
 }
