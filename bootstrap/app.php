@@ -15,6 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\LogUserActivity::class,
         ]);
+        
+        // Register alias for role based redirect
+        $middleware->alias([
+            'role.redirect' => \App\Http\Middleware\RoleBasedRedirect::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

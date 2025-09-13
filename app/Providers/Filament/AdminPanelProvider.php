@@ -24,15 +24,13 @@ class AdminPanelProvider extends PanelProvider
     public function panel(Panel $panel): Panel
     {
         return $panel
-            ->default()
             ->id('admin')
-            ->path('admin')
-            ->login()
+            ->path('/admin')
             ->colors([
                 'primary' => Color::Green,
             ])
             ->favicon(asset('img/logo-arroudhoh.png'))
-            ->brandName('Koperasi Ar-Raudhoh')
+            ->brandName('Koperasi Ar-Raudhoh - Admin')
             ->resources([
                 \App\Filament\Resources\UserResource::class,
                 \App\Filament\Resources\ProductResource::class,

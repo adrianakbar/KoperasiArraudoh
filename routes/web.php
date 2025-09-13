@@ -4,9 +4,33 @@ use App\Http\Controllers\MemberCardController;
 use App\Http\Controllers\SavingsReceiptController;
 use App\Http\Controllers\SalePrintController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 
+// Redirect root to login
 Route::get('/', function () {
-    return view('welcome');
+    // If user is authenticated, redirect based on role
+    if (Auth::check()) {
+        $user = Auth::user();
+        $primaryRole = $user->roles()->first();
+        
+        if ($primaryRole) {
+            switch ($primaryRole->name) {
+                case 'admin':
+                    return redirect('/admin');
+                case 'anggota':
+                    return redirect('/anggota');
+                case 'bendahara':
+                    return redirect('/bendahara');
+                case 'kepalayayasan':
+                    return redirect('/kepalayayasan');
+                default:
+                    return redirect('/anggota');
+            }
+        }
+        return redirect('/anggota');
+    }
+    // If not authenticated, redirect to login page
+    return redirect('/login');
 });
 
 Route::middleware('auth')->group(function () {
@@ -25,13 +49,17 @@ Route::middleware('auth')->group(function () {
 
     // Debug route
     Route::get('/debug-permissions', function () {
-        $user = auth()->user();
+        $user = Auth::user();
         if (!$user) {
             return 'Not logged in';
         }
 
         $debug = [
-            'user' => $user->only(['id', 'name', 'email']),
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email
+            ],
             'roles' => $user->roles->map(fn($role) => [
                 'name' => $role->name,
                 'permissions' => $role->permissions->pluck('name')

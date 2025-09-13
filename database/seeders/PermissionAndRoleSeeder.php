@@ -108,8 +108,36 @@ class PermissionAndRoleSeeder extends Seeder
                     'view_reports',
                 ],
             ],
-            'member' => [
-                'name' => 'member',
+            'bendahara' => [
+                'name' => 'bendahara',
+                'description' => 'Bendahara dengan akses ke keuangan dan transaksi',
+                'permissions' => [
+                    'view_dashboard',
+                    'view_users',
+                    'view_products',
+                    'view_transactions',
+                    'create_transactions',
+                    'edit_transactions',
+                    'view_reports',
+                    'generate_reports',
+                    'export_reports',
+                ],
+            ],
+            'kepalayayasan' => [
+                'name' => 'kepalayayasan',
+                'description' => 'Kepala Yayasan dengan akses monitoring dan laporan',
+                'permissions' => [
+                    'view_dashboard',
+                    'view_users',
+                    'view_products',
+                    'view_transactions',
+                    'view_reports',
+                    'generate_reports',
+                    'export_reports',
+                ],
+            ],
+            'anggota' => [
+                'name' => 'anggota',
                 'description' => 'Anggota koperasi',
                 'permissions' => [
                     'view_dashboard',
