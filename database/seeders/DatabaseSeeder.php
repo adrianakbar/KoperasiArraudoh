@@ -18,6 +18,8 @@ class DatabaseSeeder extends Seeder
             PermissionAndRoleSeeder::class,
             UserSeeder::class,
             SystemSettingsSeeder::class,
+            SavingsTransactionSeeder::class,
+            LoanSeeder::class,
         ]);
     }
 }

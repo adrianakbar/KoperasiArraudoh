@@ -15,6 +15,7 @@ use App\Filament\Resources\Anggota\ProductSalesResource\Pages;
 class ProductSalesResource extends Resource
 {
     protected static ?string $model = Sale::class;
+    protected static ?string $slug = 'penjualan';
     protected static ?string $navigationIcon = 'heroicon-o-shopping-cart';
     protected static ?string $navigationLabel = 'Penjualan';
     protected static ?string $modelLabel = 'Transaksi Penjualan';

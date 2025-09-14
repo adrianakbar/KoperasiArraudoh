@@ -70,12 +70,4 @@ class BendaharaPanelProvider extends PanelProvider
                 Authenticate::class,
             ]);
     }
-    
-    public function register(): void
-    {
-        parent::register();
-        
-        // Bind custom logout response
-        $this->app->bind(LogoutResponse::class, CustomLogoutResponse::class);
-    }
 }

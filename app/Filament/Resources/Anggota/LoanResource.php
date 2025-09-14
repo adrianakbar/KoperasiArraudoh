@@ -15,6 +15,7 @@ use App\Filament\Resources\Anggota\LoanResource\Pages;
 class LoanResource extends Resource
 {
     protected static ?string $model = Loan::class;
+    protected static ?string $slug = 'pinjaman';
     protected static ?string $navigationIcon = 'heroicon-o-credit-card';
     protected static ?string $navigationLabel = 'Pinjaman';
     protected static ?string $modelLabel = 'Pinjaman';
@@ -47,8 +48,12 @@ class LoanResource extends Resource
                 Tables\Columns\TextColumn::make('loanType.name')
                     ->label('Jenis Pinjaman')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('loan_date')
-                    ->label('Tanggal Pinjaman')
+                Tables\Columns\TextColumn::make('application_date')
+                    ->label('Tanggal Pengajuan')
+                    ->date('d M Y')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('disbursement_date')
+                    ->label('Tanggal Pencairan')
                     ->date('d M Y')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('principal_amount')
@@ -81,7 +86,7 @@ class LoanResource extends Resource
                         default => $state,
                     }),
             ])
-            ->defaultSort('loan_date', 'desc')
+            ->defaultSort('application_date', 'desc')
             ->filters([
                 Tables\Filters\SelectFilter::make('status')
                     ->options([

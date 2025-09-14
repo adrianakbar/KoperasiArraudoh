@@ -7,6 +7,8 @@ use App\Models\UserRole;
 use Filament\Http\Responses\Auth\Contracts\LoginResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Session;
 
 class CustomLoginResponse implements LoginResponse
 {
@@ -15,8 +17,11 @@ class CustomLoginResponse implements LoginResponse
         // Get user's role and redirect accordingly
         $user = Auth::user();
         
+        Log::info('CustomLoginResponse: User login', ['user_id' => $user?->id, 'user_email' => $user?->email]);
+        
         if (!$user) {
-            return new RedirectResponse('/anggota');
+            Log::warning('CustomLoginResponse: No authenticated user found, redirecting to anggota');
+            return new RedirectResponse('/anggota/simpanan');
         }
         
         // Get user's first role using direct query
@@ -25,22 +30,35 @@ class CustomLoginResponse implements LoginResponse
         if ($userRole) {
             $role = Roles::find($userRole->role_id);
             
+            Log::info('CustomLoginResponse: User role found', ['role_name' => $role?->name, 'role_id' => $role?->id]);
+            
             if ($role) {
-                switch ($role->name) {
-                    case 'admin':
-                        return new RedirectResponse('/admin');
-                    case 'anggota':
-                    return new RedirectResponse('/anggota/anggota/product-sales');
-                    case 'bendahara':
-                        return new RedirectResponse('/bendahara');
-                    case 'kepalayayasan':
-                        return new RedirectResponse('/kepalayayasan');
-                    default:
-                        return new RedirectResponse('/anggota/anggota/product-sales');
-                }
+                $redirectUrl = match ($role->name) {
+                    'admin' => '/admin',
+                    'anggota' => '/anggota/simpanan',
+                    'bendahara' => '/bendahara',
+                    'kepala_yayasan', 'kepalayayasan' => '/kepalayayasan',
+                    default => '/anggota/simpanan'
+                };
+                
+                Log::info('CustomLoginResponse: Redirecting to panel', ['role' => $role->name, 'url' => $redirectUrl]);
+                
+                // Force session regeneration and clear intended URL
+                Session::regenerate();
+                Session::forget('url.intended');
+                
+                // Create simple redirect response
+                return new RedirectResponse($redirectUrl);
             }
         }
         
-        return new RedirectResponse('/anggota/anggota/product-sales');
+        // Default fallback
+        Log::warning('CustomLoginResponse: No role found, redirecting to default anggota');
+        Session::regenerate();
+        
+        // Check for intended URL, otherwise redirect to anggota
+        $intendedUrl = Session::get('url.intended', '/anggota/simpanan');
+        Session::forget('url.intended');
+        return new RedirectResponse($intendedUrl);
     }
 }

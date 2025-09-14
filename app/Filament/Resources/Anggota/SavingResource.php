@@ -15,6 +15,7 @@ use App\Filament\Resources\Anggota\SavingResource\Pages;
 class SavingResource extends Resource
 {
     protected static ?string $model = SavingsTransaction::class;
+    protected static ?string $slug = 'simpanan';
     protected static ?string $navigationIcon = 'heroicon-o-banknotes';
     protected static ?string $navigationLabel = 'Simpanan';
     protected static ?string $modelLabel = 'Simpanan';
@@ -51,35 +52,34 @@ class SavingResource extends Resource
                     ->label('Tanggal')
                     ->date('d M Y')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('transaction_type')
-                    ->label('Jenis')
-                    ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'deposit' => 'success',
-                        'withdrawal' => 'danger',
-                        default => 'gray',
-                    })
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'deposit' => 'Setoran',
-                        'withdrawal' => 'Penarikan',
-                        default => $state,
-                    }),
                 Tables\Columns\TextColumn::make('amount')
                     ->label('Jumlah')
                     ->money('IDR')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('balance_after')
-                    ->label('Saldo Setelah')
-                    ->money('IDR')
-                    ->sortable(),
+                Tables\Columns\TextColumn::make('status')
+                    ->label('Status')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'completed' => 'success',
+                        'pending' => 'warning',
+                        'cancelled' => 'danger',
+                        default => 'gray',
+                    })
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'completed' => 'Selesai',
+                        'pending' => 'Pending',
+                        'cancelled' => 'Dibatalkan',
+                        default => $state,
+                    }),
             ])
             ->defaultSort('transaction_date', 'desc')
             ->filters([
-                Tables\Filters\SelectFilter::make('transaction_type')
-                    ->label('Jenis Transaksi')
+                Tables\Filters\SelectFilter::make('status')
+                    ->label('Status')
                     ->options([
-                        'deposit' => 'Setoran',
-                        'withdrawal' => 'Penarikan',
+                        'completed' => 'Selesai',
+                        'pending' => 'Pending',
+                        'cancelled' => 'Dibatalkan',
                     ]),
                 Tables\Filters\SelectFilter::make('savings_type_id')
                     ->label('Jenis Simpanan')
