@@ -33,18 +33,17 @@ class BendaharaPanelProvider extends PanelProvider
             ->favicon(asset('img/logo-arroudhoh.png'))
             ->brandName('Koperasi Ar-Raudhoh - Bendahara')
             ->resources([
-                \App\Filament\Resources\ProductResource::class,
-                \App\Filament\Resources\ProductCategoryResource::class,
-                \App\Filament\Resources\ProductPurchaseResource::class,
-                \App\Filament\Resources\ProductSalesResource::class,
-                \App\Filament\Resources\SavingResource::class,
-                \App\Filament\Resources\LoanResource::class,
-                \App\Filament\Resources\ExpenseResource::class,
-                \App\Filament\Resources\ExpenseCategoryResource::class,
+                // Empty resources - bendahara only has access to reports
             ])
-            ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
-                Pages\Dashboard::class,
+                // Remove Dashboard, only reports
+                \App\Filament\Pages\FinancialReport::class,
+                \App\Filament\Pages\ShuReport::class,
+                \App\Filament\Pages\LoanReport::class,
+                \App\Filament\Pages\InventoryReport::class,
+                \App\Filament\Pages\SavingsReport::class,
+                \App\Filament\Pages\ExpenseReport::class,
+                \App\Filament\Pages\MonthlyPurchaseReport::class,
             ])
             ->brandLogo(fn() => view('components.custom-brand', [
                 'logo' => asset('img/logo-arroudhoh.png'),

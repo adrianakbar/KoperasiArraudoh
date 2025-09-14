@@ -20,9 +20,10 @@ class MonthlyPurchaseReport extends Page
 
     public static function getNavigationGroup(): ?string
     {
-        // For Kepala Yayasan panel, no group (main menu)
+        // For Kepala Yayasan and Bendahara panels, no group (main menu)
         // For other panels (admin), keep in Laporan group
-        return \Filament\Facades\Filament::getCurrentPanel()?->getId() === 'kepalayayasan' ? null : 'Laporan';
+        $panelId = \Filament\Facades\Filament::getCurrentPanel()?->getId();
+        return in_array($panelId, ['kepalayayasan', 'bendahara']) ? null : 'Laporan';
     }
 
     protected static string $view = 'filament.pages.monthly-purchase-report';
