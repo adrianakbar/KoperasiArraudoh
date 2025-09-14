@@ -32,17 +32,15 @@ class KepalayayasanPanelProvider extends PanelProvider
             ])
             ->favicon(asset('img/logo-arroudhoh.png'))
             ->brandName('Koperasi Ar-Raudhoh - Kepala Yayasan')
-            ->resources([
-                \App\Filament\Resources\UserResource::class,
-                \App\Filament\Resources\ProductResource::class,
-                \App\Filament\Resources\ProductSalesResource::class,
-                \App\Filament\Resources\SavingResource::class,
-                \App\Filament\Resources\LoanResource::class,
-                \App\Filament\Resources\ExpenseResource::class,
-            ])
-            ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
+            ->resources([])
             ->pages([
-                Pages\Dashboard::class,
+                \App\Filament\Pages\FinancialReport::class,
+                \App\Filament\Pages\ShuReport::class,
+                \App\Filament\Pages\LoanReport::class,
+                \App\Filament\Pages\SavingsReport::class,
+                \App\Filament\Pages\InventoryReport::class,
+                \App\Filament\Pages\ExpenseReport::class,
+                \App\Filament\Pages\MonthlyPurchaseReport::class,
             ])
             ->brandLogo(fn() => view('components.custom-brand', [
                 'logo' => asset('img/logo-arroudhoh.png'),

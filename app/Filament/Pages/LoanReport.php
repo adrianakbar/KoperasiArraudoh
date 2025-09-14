@@ -21,6 +21,7 @@ use Filament\Tables\Actions\Action;
 use Filament\Notifications\Notification;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 
 class LoanReport extends Page implements Tables\Contracts\HasTable, Forms\Contracts\HasForms
 {
@@ -35,7 +36,9 @@ class LoanReport extends Page implements Tables\Contracts\HasTable, Forms\Contra
 
     public static function getNavigationGroup(): ?string
     {
-        return 'Laporan';
+        // For Kepala Yayasan panel, no group (main menu)
+        // For other panels (admin), keep in Laporan group
+        return \Filament\Facades\Filament::getCurrentPanel()?->getId() === 'kepalayayasan' ? null : 'Laporan';
     }
 
     public function table(Table $table): Table
@@ -50,7 +53,7 @@ class LoanReport extends Page implements Tables\Contracts\HasTable, Forms\Contra
     protected function loansTable(Table $table): Table
     {
         return $table
-            ->query(Loan::query()->where('cooperation_id', auth()->user()->cooperation_id))
+            ->query(Loan::query()->where('cooperation_id', Auth::user()->cooperation_id))
             ->columns([
                 Tables\Columns\TextColumn::make('loan_number')
                     ->label('No. Pinjaman')
@@ -86,7 +89,7 @@ class LoanReport extends Page implements Tables\Contracts\HasTable, Forms\Contra
                         'warning' => 'pending',
                         'success' => 'approved',
                         'primary' => 'active',
-                        'success' => 'completed',
+                        'gray' => 'completed',
                         'danger' => 'rejected',
                     ])
                     ->formatStateUsing(function ($state) {
@@ -167,7 +170,7 @@ class LoanReport extends Page implements Tables\Contracts\HasTable, Forms\Contra
     {
         return $table
             ->query(LoanPayment::query()->whereHas('loan', function ($query) {
-                $query->where('cooperation_id', auth()->user()->cooperation_id);
+                $query->where('cooperation_id', Auth::user()->cooperation_id);
             }))
             ->columns([
                 Tables\Columns\TextColumn::make('payment_date')
@@ -260,10 +263,10 @@ class LoanReport extends Page implements Tables\Contracts\HasTable, Forms\Contra
     public function getTableQuery(): Builder
     {
         if ($this->activeTab === 'loans') {
-            return Loan::query()->where('cooperation_id', auth()->user()->cooperation_id);
+            return Loan::query()->where('cooperation_id', Auth::user()->cooperation_id);
         } else {
             return LoanPayment::query()->whereHas('loan', function ($query) {
-                $query->where('cooperation_id', auth()->user()->cooperation_id);
+                $query->where('cooperation_id', Auth::user()->cooperation_id);
             });
         }
     }

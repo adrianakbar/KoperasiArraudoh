@@ -37,7 +37,7 @@ class CustomLoginResponse implements LoginResponse
                     'admin' => '/admin',
                     'anggota' => '/anggota/simpanan',
                     'bendahara' => '/bendahara',
-                    'kepala_yayasan', 'kepalayayasan' => '/kepalayayasan',
+                    'kepala_yayasan', 'kepalayayasan' => '/kepalayayasan/financial-report',
                     default => '/anggota/simpanan'
                 };
                 

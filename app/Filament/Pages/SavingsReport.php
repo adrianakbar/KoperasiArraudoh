@@ -20,6 +20,7 @@ use Filament\Tables\Actions\Action;
 use Filament\Notifications\Notification;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 
 class SavingsReport extends Page implements Tables\Contracts\HasTable, Forms\Contracts\HasForms
 {
@@ -32,13 +33,15 @@ class SavingsReport extends Page implements Tables\Contracts\HasTable, Forms\Con
 
     public static function getNavigationGroup(): ?string
     {
-        return 'Laporan';
+        // For Kepala Yayasan panel, no group (main menu)
+        // For other panels (admin), keep in Laporan group
+        return \Filament\Facades\Filament::getCurrentPanel()?->getId() === 'kepalayayasan' ? null : 'Laporan';
     }
 
     public function table(Table $table): Table
     {
         return $table
-            ->query(SavingsTransaction::query()->where('cooperation_id', auth()->user()->cooperation_id))
+            ->query(SavingsTransaction::query()->where('cooperation_id', Auth::user()->cooperation_id))
             ->columns([
                 Tables\Columns\TextColumn::make('transaction_date')
                     ->label('Tanggal')
@@ -124,7 +127,7 @@ class SavingsReport extends Page implements Tables\Contracts\HasTable, Forms\Con
                     ->form([
                         Select::make('user_id')
                             ->label('Anggota')
-                            ->options(User::where('cooperation_id', auth()->user()->cooperation_id)->pluck('name', 'id'))
+                            ->options(User::where('cooperation_id', Auth::user()->cooperation_id)->pluck('name', 'id'))
                             ->searchable()
                             ->placeholder('Semua Anggota'),
                     ])
@@ -189,7 +192,7 @@ class SavingsReport extends Page implements Tables\Contracts\HasTable, Forms\Con
 
     public function getSavingsSummary()
     {
-        $cooperationId = auth()->user()->cooperation_id;
+        $cooperationId = Auth::user()->cooperation_id;
         
         return [
             'total_members' => User::where('cooperation_id', $cooperationId)->count(),

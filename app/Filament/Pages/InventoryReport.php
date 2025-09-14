@@ -26,6 +26,7 @@ use App\Exports\ReportExport;
 use Maatwebsite\Excel\Facades\Excel;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 
 class InventoryReport extends Page implements Tables\Contracts\HasTable, Forms\Contracts\HasForms
 {
@@ -40,7 +41,9 @@ class InventoryReport extends Page implements Tables\Contracts\HasTable, Forms\C
 
     public static function getNavigationGroup(): ?string
     {
-        return 'Laporan';
+        // For Kepala Yayasan panel, no group (main menu)
+        // For other panels (admin), keep in Laporan group
+        return \Filament\Facades\Filament::getCurrentPanel()?->getId() === 'kepalayayasan' ? null : 'Laporan';
     }
 
     public function table(Table $table): Table
@@ -62,7 +65,7 @@ class InventoryReport extends Page implements Tables\Contracts\HasTable, Forms\C
     protected function stockTable(Table $table): Table
     {
         return $table
-            ->query(Product::query()->where('cooperation_id', auth()->user()->cooperation_id))
+            ->query(Product::query()->where('cooperation_id', Auth::user()->cooperation_id))
             ->columns([
                 Tables\Columns\TextColumn::make('code')
                     ->label('Kode Produk')
@@ -208,7 +211,7 @@ class InventoryReport extends Page implements Tables\Contracts\HasTable, Forms\C
     protected function purchasesTable(Table $table): Table
     {
         return $table
-            ->query(Purchase::query()->where('cooperation_id', auth()->user()->cooperation_id))
+            ->query(Purchase::query()->where('cooperation_id', Auth::user()->cooperation_id))
             ->columns([
                 Tables\Columns\TextColumn::make('purchase_date')
                     ->label('Tanggal')
@@ -309,7 +312,7 @@ class InventoryReport extends Page implements Tables\Contracts\HasTable, Forms\C
     protected function salesTable(Table $table): Table
     {
         return $table
-            ->query(Sale::query()->where('cooperation_id', auth()->user()->cooperation_id))
+            ->query(Sale::query()->where('cooperation_id', Auth::user()->cooperation_id))
             ->columns([
                 Tables\Columns\TextColumn::make('sale_date')
                     ->label('Tanggal')
@@ -556,7 +559,7 @@ class InventoryReport extends Page implements Tables\Contracts\HasTable, Forms\C
             ->join('sales', 'sale_details.sale_id', '=', 'sales.id')
             ->join('products', 'sale_details.product_id', '=', 'products.id')
             ->join('product_categories', 'products.product_category_id', '=', 'product_categories.id')
-            ->where('sales.cooperation_id', auth()->user()->cooperation_id)
+            ->where('sales.cooperation_id', Auth::user()->cooperation_id)
             ->select([
                 'sales.sale_date',
                 'products.name as product_name',
@@ -577,12 +580,12 @@ class InventoryReport extends Page implements Tables\Contracts\HasTable, Forms\C
     // Helper methods for summary cards
     public function getTotalProducts(): int
     {
-        return Product::where('cooperation_id', auth()->user()->cooperation_id)->count();
+        return Product::where('cooperation_id', Auth::user()->cooperation_id)->count();
     }
 
     public function getMonthlyPurchases(): int
     {
-        return Purchase::where('cooperation_id', auth()->user()->cooperation_id)
+        return Purchase::where('cooperation_id', Auth::user()->cooperation_id)
             ->whereMonth('purchase_date', now()->month)
             ->whereYear('purchase_date', now()->year)
             ->count();
@@ -590,7 +593,7 @@ class InventoryReport extends Page implements Tables\Contracts\HasTable, Forms\C
 
     public function getMonthlySales(): int
     {
-        return Sale::where('cooperation_id', auth()->user()->cooperation_id)
+        return Sale::where('cooperation_id', Auth::user()->cooperation_id)
             ->whereMonth('sale_date', now()->month)
             ->whereYear('sale_date', now()->year)
             ->count();
@@ -598,7 +601,7 @@ class InventoryReport extends Page implements Tables\Contracts\HasTable, Forms\C
 
     public function getLowStockProducts()
     {
-        return Product::where('cooperation_id', auth()->user()->cooperation_id)
+        return Product::where('cooperation_id', Auth::user()->cooperation_id)
             ->whereColumn('current_stock', '<=', 'min_stock')
             ->where('current_stock', '>', 0)
             ->get();
@@ -608,7 +611,7 @@ class InventoryReport extends Page implements Tables\Contracts\HasTable, Forms\C
     public function getTotalRevenue(): float
     {
         return SaleDetail::join('sales', 'sale_details.sale_id', '=', 'sales.id')
-            ->where('sales.cooperation_id', auth()->user()->cooperation_id)
+            ->where('sales.cooperation_id', Auth::user()->cooperation_id)
             ->whereMonth('sales.sale_date', now()->month)
             ->whereYear('sales.sale_date', now()->year)
             ->sum('sale_details.total_price');
@@ -618,7 +621,7 @@ class InventoryReport extends Page implements Tables\Contracts\HasTable, Forms\C
     {
         return SaleDetail::join('sales', 'sale_details.sale_id', '=', 'sales.id')
             ->join('products', 'sale_details.product_id', '=', 'products.id')
-            ->where('sales.cooperation_id', auth()->user()->cooperation_id)
+            ->where('sales.cooperation_id', Auth::user()->cooperation_id)
             ->whereMonth('sales.sale_date', now()->month)
             ->whereYear('sales.sale_date', now()->year)
             ->selectRaw('SUM(sale_details.quantity * products.purchase_price) as total_cost')

@@ -23,6 +23,7 @@ use Filament\Tables\Actions\Action;
 use Filament\Notifications\Notification;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 
 class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contracts\HasForms
 {
@@ -37,7 +38,9 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
 
     public static function getNavigationGroup(): ?string
     {
-        return 'Laporan';
+        // For Kepala Yayasan panel, no group (main menu)
+        // For other panels (admin), keep in Laporan group
+        return \Filament\Facades\Filament::getCurrentPanel()?->getId() === 'kepalayayasan' ? null : 'Laporan';
     }
 
     public function table(Table $table): Table
@@ -52,7 +55,7 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
     protected function calculationTable(Table $table): Table
     {
         return $table
-            ->query(ShuDistribution::query()->where('cooperation_id', auth()->user()->cooperation_id))
+            ->query(ShuDistribution::query()->where('cooperation_id', Auth::user()->cooperation_id))
             ->columns([
                 Tables\Columns\TextColumn::make('year')
                     ->label('Tahun')
@@ -141,7 +144,7 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
     {
         return $table
             ->query(ShuMemberShare::query()->whereHas('distribution', function ($query) {
-                $query->where('cooperation_id', auth()->user()->cooperation_id);
+                $query->where('cooperation_id', Auth::user()->cooperation_id);
             }))
             ->columns([
                 Tables\Columns\TextColumn::make('distribution.year')
@@ -203,7 +206,7 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
                     ->form([
                         Select::make('user_id')
                             ->label('Anggota')
-                            ->options(User::where('cooperation_id', auth()->user()->cooperation_id)->pluck('name', 'id'))
+                            ->options(User::where('cooperation_id', Auth::user()->cooperation_id)->pluck('name', 'id'))
                             ->searchable()
                             ->placeholder('Semua Anggota'),
                     ])
@@ -225,18 +228,18 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
 
     protected function calculateRevenue(int $year): float
     {
-        return Sale::where('cooperation_id', auth()->user()->cooperation_id)
+        return Sale::where('cooperation_id', Auth::user()->cooperation_id)
             ->whereYear('sale_date', $year)
             ->sum('total_amount');
     }
 
     protected function calculateExpenses(int $year): float
     {
-        $purchases = Purchase::where('cooperation_id', auth()->user()->cooperation_id)
+        $purchases = Purchase::where('cooperation_id', Auth::user()->cooperation_id)
             ->whereYear('purchase_date', $year)
             ->sum('total_amount');
             
-        $expenses = Expense::where('cooperation_id', auth()->user()->cooperation_id)
+        $expenses = Expense::where('cooperation_id', Auth::user()->cooperation_id)
             ->whereYear('expense_date', $year)
             ->sum('amount');
             
@@ -246,7 +249,7 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
     public function calculateAutoShu(): void
     {
         $year = now()->year - 1; // SHU untuk tahun sebelumnya
-        $cooperationId = auth()->user()->cooperation_id;
+        $cooperationId = Auth::user()->cooperation_id;
 
         // Hitung total pendapatan
         $totalRevenue = $this->calculateRevenue($year);
@@ -264,7 +267,7 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
                 'year' => $year,
             ], [
                 'total_shu' => $totalShu,
-                'calculated_by' => auth()->id(),
+                'calculated_by' => Auth::id(),
                 'status' => 'calculated',
                 'notes' => "SHU dihitung otomatis untuk tahun {$year}",
             ]);
@@ -288,7 +291,7 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
 
     protected function calculateMemberShares(ShuDistribution $distribution): void
     {
-        $cooperationId = auth()->user()->cooperation_id;
+        $cooperationId = Auth::user()->cooperation_id;
         $year = $distribution->year;
         
         // Ambil semua anggota aktif

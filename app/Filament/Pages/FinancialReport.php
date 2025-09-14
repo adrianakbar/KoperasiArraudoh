@@ -23,6 +23,7 @@ use Filament\Tables\Actions\Action;
 use Filament\Notifications\Notification;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 
 class FinancialReport extends Page implements Tables\Contracts\HasTable, Forms\Contracts\HasForms
 {
@@ -35,7 +36,9 @@ class FinancialReport extends Page implements Tables\Contracts\HasTable, Forms\C
 
     public static function getNavigationGroup(): ?string
     {
-        return 'Laporan';
+        // For Kepala Yayasan panel, no group (main menu)
+        // For other panels (admin), keep in Laporan group
+        return \Filament\Facades\Filament::getCurrentPanel()?->getId() === 'kepalayayasan' ? null : 'Laporan';
     }
 
     public function table(Table $table): Table
@@ -170,7 +173,7 @@ class FinancialReport extends Page implements Tables\Contracts\HasTable, Forms\C
 
     protected function getFinancialQuery()
     {
-        $cooperationId = auth()->user()->cooperation_id;
+                $cooperationId = Auth::user()->cooperation_id;
         
         // Union semua transaksi keuangan
         $sales = Sale::where('cooperation_id', $cooperationId)

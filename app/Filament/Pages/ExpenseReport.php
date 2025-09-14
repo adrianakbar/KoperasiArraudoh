@@ -20,6 +20,7 @@ use Filament\Tables\Actions\Action;
 use Filament\Notifications\Notification;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 
 class ExpenseReport extends Page implements Tables\Contracts\HasTable, Forms\Contracts\HasForms
 {
@@ -32,13 +33,15 @@ class ExpenseReport extends Page implements Tables\Contracts\HasTable, Forms\Con
 
     public static function getNavigationGroup(): ?string
     {
-        return 'Laporan';
+        // For Kepala Yayasan panel, no group (main menu)
+        // For other panels (admin), keep in Laporan group
+        return \Filament\Facades\Filament::getCurrentPanel()?->getId() === 'kepalayayasan' ? null : 'Laporan';
     }
 
     public function table(Table $table): Table
     {
         return $table
-            ->query(Expense::query()->where('cooperation_id', auth()->user()->cooperation_id))
+            ->query(Expense::query()->where('cooperation_id', Auth::user()->cooperation_id))
             ->columns([
                 Tables\Columns\TextColumn::make('expense_date')
                     ->label('Tanggal')
@@ -221,7 +224,7 @@ class ExpenseReport extends Page implements Tables\Contracts\HasTable, Forms\Con
 
     public function getExpenseSummary()
     {
-        $cooperationId = auth()->user()->cooperation_id;
+        $cooperationId = Auth::user()->cooperation_id;
         
         return [
             'total_expenses' => Expense::where('cooperation_id', $cooperationId)

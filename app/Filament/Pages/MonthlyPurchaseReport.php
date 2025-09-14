@@ -9,14 +9,21 @@ use Filament\Forms\Components\Section;
 use Filament\Forms\Form;
 use Illuminate\Support\Carbon;
 use Filament\Forms;
+use Illuminate\Support\Facades\Auth;
 
 class MonthlyPurchaseReport extends Page
 {
     protected static ?string $navigationIcon = 'heroicon-o-document-chart-bar';
-    protected static ?string $navigationGroup = 'Laporan';
     protected static ?string $navigationLabel = 'Laporan Pembelian Bulanan';
     protected static ?int $navigationSort = 2;
     protected static ?string $title = 'Laporan Pembelian Bulanan';
+
+    public static function getNavigationGroup(): ?string
+    {
+        // For Kepala Yayasan panel, no group (main menu)
+        // For other panels (admin), keep in Laporan group
+        return \Filament\Facades\Filament::getCurrentPanel()?->getId() === 'kepalayayasan' ? null : 'Laporan';
+    }
 
     protected static string $view = 'filament.pages.monthly-purchase-report';
 
@@ -76,7 +83,7 @@ class MonthlyPurchaseReport extends Page
         $this->data = Purchase::query()
             ->with(['supplier', 'details.product'])
             ->whereBetween('purchase_date', [$this->startDate, $this->endDate])
-            ->where('cooperation_id', auth()->user()->cooperation_id)
+            ->where('cooperation_id', Auth::user()->cooperation_id)
             ->get()
             ->map(function ($purchase) {
                 return [
