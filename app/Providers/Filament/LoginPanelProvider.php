@@ -25,7 +25,7 @@ class LoginPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('login')
-            ->path('/login')
+            ->path('/')
             ->login()
             ->colors([
                 'primary' => Color::Green,

@@ -31,22 +31,17 @@ class AnggotaPanelProvider extends PanelProvider
             ->favicon(asset('img/logo-arroudhoh.png'))
             ->brandName('Koperasi Ar-Raudhoh - Anggota')
             ->resources([
-                \App\Filament\Resources\ProductResource::class,
-                \App\Filament\Resources\ProductSalesResource::class,
+                \App\Filament\Resources\Anggota\ProductSalesResource::class,
+                \App\Filament\Resources\Anggota\SavingResource::class,
+                \App\Filament\Resources\Anggota\LoanResource::class,
             ])
-            ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
-            ->pages([
-                Pages\Dashboard::class,
-            ])
+            // Remove dashboard discovery and pages
             ->brandLogo(fn() => view('components.custom-brand', [
                 'logo' => asset('img/logo-arroudhoh.png'),
                 'title' => 'Koperasi Ar-Raudhoh',
             ]))
             ->renderHook('panels::head.end', fn () => view('filament.head'))
-            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
-            ->widgets([
-                Widgets\AccountWidget::class,
-            ])
+            // Remove widgets discovery and default widgets
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

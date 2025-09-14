@@ -18,16 +18,16 @@ Route::get('/', function () {
                 case 'admin':
                     return redirect('/admin');
                 case 'anggota':
-                    return redirect('/anggota');
+                    return redirect('/anggota/anggota/product-sales');
                 case 'bendahara':
                     return redirect('/bendahara');
                 case 'kepalayayasan':
                     return redirect('/kepalayayasan');
                 default:
-                    return redirect('/anggota');
+                    return redirect('/anggota/anggota/product-sales');
             }
         }
-        return redirect('/anggota');
+        return redirect('/anggota/anggota/product-sales');
     }
     // If not authenticated, redirect to login page
     return redirect('/login');

@@ -30,17 +30,17 @@ class CustomLoginResponse implements LoginResponse
                     case 'admin':
                         return new RedirectResponse('/admin');
                     case 'anggota':
-                        return new RedirectResponse('/anggota');
+                    return new RedirectResponse('/anggota/anggota/product-sales');
                     case 'bendahara':
                         return new RedirectResponse('/bendahara');
                     case 'kepalayayasan':
                         return new RedirectResponse('/kepalayayasan');
                     default:
-                        return new RedirectResponse('/anggota');
+                        return new RedirectResponse('/anggota/anggota/product-sales');
                 }
             }
         }
         
-        return new RedirectResponse('/anggota');
+        return new RedirectResponse('/anggota/anggota/product-sales');
     }
 }
