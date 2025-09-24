@@ -33,7 +33,54 @@ class LoanResource extends Resource
     {
         return $form
             ->schema([
-                // Form read-only untuk anggota
+                Forms\Components\TextInput::make('loan_number')
+                    ->label('No. Pinjaman')
+                    ->disabled(),
+                Forms\Components\Select::make('loan_type_id')
+                    ->label('Jenis Pinjaman')
+                    ->relationship('loanType', 'name')
+                    ->disabled(),
+                Forms\Components\DatePicker::make('application_date')
+                    ->label('Tanggal Pengajuan')
+                    ->disabled(),
+                Forms\Components\DatePicker::make('disbursement_date')
+                    ->label('Tanggal Pencairan')
+                    ->disabled(),
+                Forms\Components\TextInput::make('principal_amount')
+                    ->label('Pokok Pinjaman')
+                    ->numeric()
+                    ->prefix('Rp')
+                    ->disabled(),
+                Forms\Components\TextInput::make('interest_rate')
+                    ->label('Suku Bunga')
+                    ->numeric()
+                    ->suffix('%')
+                    ->disabled(),
+                Forms\Components\TextInput::make('tenor_months')
+                    ->label('Tenor (Bulan)')
+                    ->numeric()
+                    ->suffix(' bulan')
+                    ->disabled(),
+                Forms\Components\TextInput::make('remaining_balance')
+                    ->label('Sisa Pinjaman')
+                    ->numeric()
+                    ->prefix('Rp')
+                    ->disabled(),
+                Forms\Components\Select::make('status')
+                    ->label('Status')
+                    ->options([
+                        'pending' => 'Pending',
+                        'active' => 'Aktif',
+                        'paid_off' => 'Lunas',
+                        'overdue' => 'Menunggak',
+                    ])
+                    ->disabled(),
+                Forms\Components\Textarea::make('purpose')
+                    ->label('Tujuan Pinjaman')
+                    ->disabled(),
+                Forms\Components\Textarea::make('notes')
+                    ->label('Catatan')
+                    ->disabled(),
             ]);
     }
 

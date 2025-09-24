@@ -33,7 +33,32 @@ class SavingResource extends Resource
     {
         return $form
             ->schema([
-                // Form read-only untuk anggota
+                Forms\Components\TextInput::make('transaction_number')
+                    ->label('No. Transaksi')
+                    ->disabled(),
+                Forms\Components\Select::make('savings_type_id')
+                    ->label('Jenis Simpanan')
+                    ->relationship('savingsType', 'name')
+                    ->disabled(),
+                Forms\Components\DatePicker::make('transaction_date')
+                    ->label('Tanggal Transaksi')
+                    ->disabled(),
+                Forms\Components\TextInput::make('amount')
+                    ->label('Jumlah')
+                    ->numeric()
+                    ->prefix('Rp')
+                    ->disabled(),
+                Forms\Components\Select::make('status')
+                    ->label('Status')
+                    ->options([
+                        'completed' => 'Selesai',
+                        'pending' => 'Pending',
+                        'cancelled' => 'Dibatalkan',
+                    ])
+                    ->disabled(),
+                Forms\Components\Textarea::make('notes')
+                    ->label('Keterangan')
+                    ->disabled(),
             ]);
     }
 
