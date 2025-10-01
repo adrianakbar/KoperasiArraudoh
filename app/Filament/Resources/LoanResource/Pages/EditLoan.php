@@ -18,6 +18,15 @@ class EditLoan extends EditRecord
         ];
     }
 
+    public function getRelationManagers(): array
+    {
+        if (in_array($this->record->status, ['pending', 'rejected'])) {
+            return [];
+        }
+
+        return parent::getRelationManagers();
+    }
+
     protected function afterSave(): void
     {
         (new LoanService())->generatePaymentSchedule($this->record);

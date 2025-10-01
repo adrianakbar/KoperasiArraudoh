@@ -29,9 +29,9 @@ class ShuMemberShare extends Model
         'paid_at' => 'datetime',
     ];
 
-    public function shuDistribution(): BelongsTo
+    public function distribution(): BelongsTo
     {
-        return $this->belongsTo(ShuDistribution::class);
+        return $this->belongsTo(ShuDistribution::class, 'shu_distribution_id');
     }
 
     public function user(): BelongsTo
