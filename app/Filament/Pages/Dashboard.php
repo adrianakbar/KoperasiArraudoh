@@ -4,7 +4,6 @@ namespace App\Filament\Pages;
 
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
 use Filament\Pages\Concerns\HasWidgets;
 
 class Dashboard extends BaseDashboard
@@ -15,7 +14,6 @@ class Dashboard extends BaseDashboard
     {
         return [
             AccountWidget::class,
-            FilamentInfoWidget::class,
             \App\Filament\Widgets\InventoryOverview::class,
             \App\Filament\Widgets\RekapPenjualan::class,
             \App\Filament\Widgets\RekapAnggota::class,
