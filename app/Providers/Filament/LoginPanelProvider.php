@@ -2,7 +2,6 @@
 
 namespace App\Providers\Filament;
 
-use App\Http\Responses\CustomLoginResponse;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -22,10 +21,10 @@ class LoginPanelProvider extends PanelProvider
     public function panel(Panel $panel): Panel
     {
         return $panel
-            ->default()
             ->id('login')
             ->path('/')
             ->login()
+            ->loginRouteSlug('login')
             ->colors([
                 'primary' => Color::Green,
             ])

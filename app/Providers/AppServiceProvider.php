@@ -23,11 +23,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // Bind custom Filament responses globally
-        $this->app->bind(
-            \Filament\Http\Responses\Auth\Contracts\LoginResponse::class,
-            \App\Http\Responses\CustomLoginResponse::class
-        );
+        // Remove custom login response binding - using hooks instead
+        // $this->app->bind(
+        //     \Filament\Http\Responses\Auth\Contracts\LoginResponse::class,
+        //     \App\Http\Responses\CustomLoginResponse::class
+        // );
         
         $this->app->bind(
             \Filament\Http\Responses\Auth\Contracts\LogoutResponse::class,

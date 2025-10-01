@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Register alias for role based redirect
         $middleware->alias([
             'role.redirect' => \App\Http\Middleware\RoleBasedRedirect::class,
+            'redirect.role' => \App\Http\Middleware\RedirectBasedOnRole::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

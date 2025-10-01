@@ -6,31 +6,30 @@ use App\Models\Roles;
 use App\Models\UserRole;
 use Filament\Http\Responses\Auth\Contracts\LoginResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 
 class CustomLoginResponse implements LoginResponse
 {
-    public function toResponse($request): RedirectResponse
+    public function toResponse($request): RedirectResponse|Response
     {
-        // Get user's role and redirect accordingly
+        // Get user and determine redirect URL based on role
         $user = Auth::user();
         
-        Log::info('CustomLoginResponse: User login', ['user_id' => $user?->id, 'user_email' => $user?->email]);
-        
         if (!$user) {
-            Log::warning('CustomLoginResponse: No authenticated user found, redirecting to anggota');
-            return new RedirectResponse('/anggota/simpanan');
+            Log::warning('CustomLoginResponse: No authenticated user found');
+            return redirect('/anggota/simpanan');
         }
         
-        // Get user's first role using direct query
+        Log::info('CustomLoginResponse: Processing login for user', ['user_id' => $user->id, 'email' => $user->email]);
+        
+        // Get user's role
         $userRole = UserRole::where('user_id', $user->id)->first();
         
         if ($userRole) {
             $role = Roles::find($userRole->role_id);
-            
-            Log::info('CustomLoginResponse: User role found', ['role_name' => $role?->name, 'role_id' => $role?->id]);
             
             if ($role) {
                 $redirectUrl = match ($role->name) {
@@ -41,24 +40,25 @@ class CustomLoginResponse implements LoginResponse
                     default => '/anggota/simpanan'
                 };
                 
-                Log::info('CustomLoginResponse: Redirecting to panel', ['role' => $role->name, 'url' => $redirectUrl]);
+                Log::info('CustomLoginResponse: Redirecting user', [
+                    'user_id' => $user->id,
+                    'role' => $role->name,
+                    'redirect_url' => $redirectUrl
+                ]);
                 
-                // Force session regeneration and clear intended URL
-                Session::regenerate();
-                Session::forget('url.intended');
+                // Clear any existing session data that might interfere
+                Session::forget('intended');
+                Session::save();
                 
-                // Create simple redirect response
-                return new RedirectResponse($redirectUrl);
+                return redirect($redirectUrl);
             }
         }
         
-        // Default fallback
-        Log::warning('CustomLoginResponse: No role found, redirecting to default anggota');
-        Session::regenerate();
+        Log::warning('CustomLoginResponse: No role found for user, using default redirect', ['user_id' => $user->id]);
         
-        // Check for intended URL, otherwise redirect to anggota
-        $intendedUrl = Session::get('url.intended', '/anggota/simpanan');
-        Session::forget('url.intended');
-        return new RedirectResponse($intendedUrl);
+        // Default fallback
+        Session::forget('intended');
+        Session::save();
+        return redirect('/anggota/simpanan');
     }
 }

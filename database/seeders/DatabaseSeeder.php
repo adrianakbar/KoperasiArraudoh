@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             CooperationSeeder::class,
             PermissionAndRoleSeeder::class,
             UserSeeder::class,
+            TestUserSeeder::class,
             SystemSettingsSeeder::class,
             SavingsTransactionSeeder::class,
             LoanSeeder::class,

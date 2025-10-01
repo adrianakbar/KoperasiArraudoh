@@ -4,11 +4,13 @@ namespace App\Providers\Filament;
 
 use App\View\Components\CustomBrand;
 use App\Http\Responses\CustomLogoutResponse;
+use App\Http\Responses\CustomLoginResponse;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Http\Responses\Auth\Contracts\LogoutResponse;
+use Filament\Http\Responses\Auth\Contracts\LoginResponse;
 use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -26,8 +28,10 @@ class AdminPanelProvider extends PanelProvider
     public function panel(Panel $panel): Panel
     {
         return $panel
+            ->default()
             ->id('admin')
             ->path('/admin')
+            ->login()
             ->colors([
                 'primary' => Color::Green,
             ])
@@ -78,6 +82,7 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                \App\Http\Middleware\RedirectBasedOnRole::class,
             ])
             ->authMiddleware([
                 Authenticate::class,
