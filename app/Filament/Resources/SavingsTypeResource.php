@@ -25,7 +25,7 @@ class SavingsTypeResource extends Resource
         return $form
             ->schema([
                 Hidden::make('cooperation_id')
-                    ->default(fn() => auth()->user()->cooperation_id)
+                    ->default(fn() => \Illuminate\Support\Facades\Auth::user()->cooperation_id)
                     ->dehydrated(true)
                     ->required(),
                 Forms\Components\TextInput::make('name')
@@ -92,13 +92,20 @@ class SavingsTypeResource extends Resource
                     ->trueLabel('Wajib')
                     ->falseLabel('Sukarela'),
             ])
+            ->emptyStateHeading('Data tidak ditemukan')
+            ->emptyStateDescription('Belum ada data jenis simpanan yang tersedia.')
             ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+                Tables\Actions\ViewAction::make()
+                    ->label('Lihat'),
+                Tables\Actions\EditAction::make()
+                    ->label('Edit'),
+                Tables\Actions\DeleteAction::make()
+                    ->label('Hapus'),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->label('Hapus Terpilih'),
                 ]),
             ]);
     }

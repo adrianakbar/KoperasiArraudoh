@@ -143,7 +143,17 @@ class LoanResource extends Resource
                 TextColumn::make('remaining_balance')->label('Sisa Pinjaman')->money('IDR')->sortable(),
                 TextColumn::make('application_date')->label('Tgl Pengajuan')->date('d M Y')->sortable(),
                 BadgeColumn::make('status')
-                    ->formatStateUsing(fn(string $state): string => Str::ucfirst($state))
+                    ->label('Status')
+                    ->formatStateUsing(fn(string $state): string => match ($state) {
+                        'pending' => 'Menunggu',
+                        'approved' => 'Disetujui',
+                        'rejected' => 'Ditolak',
+                        'disbursed' => 'Dicairkan',
+                        'active' => 'Aktif',
+                        'completed' => 'Lunas',
+                        'overdue' => 'Jatuh Tempo',
+                        default => $state,
+                    })
                     ->colors([
                         'warning' => 'pending',
                         'success' => fn($state) => in_array($state, ['approved', 'disbursed', 'active', 'completed']),

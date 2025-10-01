@@ -32,7 +32,7 @@ class SavingResource extends Resource
             ->schema([
 
                 Hidden::make('cooperation_id')
-                    ->default(fn() => auth()->user()->cooperation_id)
+                    ->default(fn() => \Illuminate\Support\Facades\Auth::user()->cooperation_id)
                     ->dehydrated(true)
                     ->required(),
                 
@@ -83,8 +83,9 @@ class SavingResource extends Resource
                     ->maxLength(50),
 
                 Forms\Components\Select::make('status')
+                    ->label('Status')
                     ->options([
-                        'pending' => 'Pending',
+                        'pending' => 'Menunggu',
                         'completed' => 'Selesai',
                         'cancelled' => 'Dibatalkan',
                     ])
@@ -120,7 +121,14 @@ class SavingResource extends Resource
                     ->date('d M Y')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('status')
+                    ->label('Status')
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'pending' => 'Menunggu',
+                        'completed' => 'Selesai',
+                        'cancelled' => 'Dibatalkan',
+                        default => $state,
+                    })
                     ->colors([
                         'warning' => 'pending',
                         'success' => 'completed',
@@ -139,8 +147,9 @@ class SavingResource extends Resource
                     ->preload()
                     ->multiple(),
                 Tables\Filters\SelectFilter::make('status')
+                    ->label('Status')
                     ->options([
-                        'pending' => 'Pending',
+                        'pending' => 'Menunggu',
                         'completed' => 'Selesai',
                         'cancelled' => 'Dibatalkan',
                     ])
@@ -148,9 +157,11 @@ class SavingResource extends Resource
                 // Tables\Filters\DateRangeFilter::make('transaction_date')
                 //     ->label('Periode'),
             ])
+            ->emptyStateHeading('Data tidak ditemukan')
+            ->emptyStateDescription('Belum ada data simpanan yang tersedia.')
             ->actions([
-                Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\ViewAction::make()->label('Lihat'),
+                Tables\Actions\EditAction::make()->label('Edit'),
                 Tables\Actions\Action::make('print')
                     ->label('Cetak')
                     ->icon('heroicon-o-printer')

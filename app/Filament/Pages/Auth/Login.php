@@ -2,54 +2,62 @@
 
 namespace App\Filament\Pages\Auth;
 
+use App\Models\Roles;
+use App\Models\UserRole;
 use Filament\Pages\Auth\Login as BaseLogin;
-use Illuminate\Validation\ValidationException;
-use Filament\Http\Responses\Auth\Contracts\LoginResponse;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class Login extends BaseLogin
 {
-    public function authenticate(): ?LoginResponse
+    /**
+     * Get the redirect URL after successful authentication.
+     * This method is called by Filament after login.
+     */
+    protected function getRedirectUrl(): string
     {
-        try {
-            $this->rateLimit(5);
-        } catch (TooManyRequestsException $exception) {
-            throw ValidationException::withMessages([
-                'data.email' => __('filament-panels::pages/auth/login.messages.throttled', [
-                    'seconds' => $exception->secondsUntilAvailable,
-                    'minutes' => ceil($exception->secondsUntilAvailable / 60),
-                ]),
-            ]);
-        }
-
-        $data = $this->form->getState();
-
-        if (! auth()->attempt($this->getCredentialsFromFormData($data), $data['remember'] ?? false)) {
-            throw ValidationException::withMessages([
-                'data.email' => __('filament-panels::pages/auth/login.messages.failed'),
-            ]);
-        }
-
-        session()->regenerate();
-
-        // Get user's role and redirect accordingly
-        $user = auth()->user();
-        $primaryRole = $user->roles()->first();
+        $user = Auth::user();
         
-        if ($primaryRole) {
-            switch ($primaryRole->name) {
-                case 'admin':
-                    return redirect('/admin');
-                case 'anggota':
-                    return redirect('/anggota');
-                case 'bendahara':
-                    return redirect('/bendahara');
-                case 'kepalayayasan':
-                    return redirect('/kepalayayasan');
-                default:
-                    return redirect('/anggota');
+        if (!$user) {
+            Log::warning('Login: No authenticated user found');
+            return '/anggota/simpanan';
+        }
+        
+        Log::info('Login: Processing redirect for user', [
+            'user_id' => $user->id, 
+            'email' => $user->email
+        ]);
+        
+        // Get user's role using UserRole model
+        $userRole = UserRole::where('user_id', $user->id)->first();
+        
+        if ($userRole) {
+            $role = Roles::find($userRole->role_id);
+            
+            if ($role) {
+                $redirectUrl = match ($role->name) {
+                    'admin' => '/admin',
+                    'anggota' => '/anggota/simpanan',
+                    'bendahara' => '/bendahara',
+                    'kepala_yayasan', 'kepalayayasan' => '/kepalayayasan/financial-report',
+                    default => '/anggota/simpanan'
+                };
+                
+                Log::info('Login: Redirecting user', [
+                    'user_id' => $user->id,
+                    'role' => $role->name,
+                    'redirect_url' => $redirectUrl
+                ]);
+                
+                return $redirectUrl;
             }
         }
         
-        return redirect('/anggota');
+        Log::warning('Login: No role found for user, using default redirect', [
+            'user_id' => $user->id
+        ]);
+        
+        // Default fallback
+        return '/anggota/simpanan';
     }
 }

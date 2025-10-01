@@ -150,6 +150,8 @@ class UserResource extends Resource
             ->filters([
                 //
             ])
+            ->emptyStateHeading('Data tidak ditemukan')
+            ->emptyStateDescription('Belum ada data pengguna yang tersedia.')
             ->actions([
                 Tables\Actions\EditAction::make()->label('Ubah Data'),
             ])
