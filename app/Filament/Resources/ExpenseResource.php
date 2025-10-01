@@ -69,7 +69,7 @@ class ExpenseResource extends Resource
             Select::make('status')
                 ->label('Status')
                 ->options([
-                    'pending' => 'Pending',
+                    'pending' => 'Menunggu',
                     'approved' => 'Disetujui',
                     'rejected' => 'Ditolak',
                 ])
@@ -118,7 +118,7 @@ class ExpenseResource extends Resource
                     'danger'  => 'rejected',
                 ])
                 ->formatStateUsing(fn($state) => match ($state) {
-                    'pending' => 'Pending',
+                    'pending' => 'Menunggu',
                     'approved' => 'Disetujui',
                     'rejected' => 'Ditolak',
                     default => $state,
@@ -132,10 +132,24 @@ class ExpenseResource extends Resource
                 Tables\Filters\SelectFilter::make('status')
                     ->label('Status')
                     ->options([
-                        'pending' => 'Pending',
+                        'pending' => 'Menunggu',
                         'approved' => 'Disetujui',
                         'rejected' => 'Ditolak',
                     ]),
+            ])
+            ->emptyStateHeading('Data tidak ditemukan')
+            ->emptyStateDescription('Belum ada data pengeluaran yang tersedia.')
+            ->actions([
+                Tables\Actions\ViewAction::make()
+                    ->label('Lihat'),
+                Tables\Actions\EditAction::make()
+                    ->label('Edit'),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->label('Hapus Terpilih'),
+                ]),
             ])
             ->defaultSort('expense_date', 'desc');
     }

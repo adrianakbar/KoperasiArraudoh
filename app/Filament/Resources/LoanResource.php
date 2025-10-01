@@ -105,8 +105,9 @@ class LoanResource extends Resource
                 Grid::make(2)->schema([
                     DatePicker::make('application_date')->label('Tanggal Pengajuan')->default(now())->required(),
                     Select::make('status')
+                        ->label('Status')
                         ->options([
-                            'pending' => 'Pending',
+                            'pending' => 'Menunggu',
                             'approved' => 'Disetujui',
                             'rejected' => 'Ditolak',
                             'disbursed' => 'Dicairkan',
@@ -121,7 +122,7 @@ class LoanResource extends Resource
                 Textarea::make('purpose')->label('Tujuan Pinjaman'),
                 Textarea::make('notes')->label('Catatan Tambahan'),
             ]),
-            Hidden::make('cooperation_id')->default(fn() => auth()->user()->cooperation_id),
+            Hidden::make('cooperation_id')->default(fn() => \Illuminate\Support\Facades\Auth::user()->cooperation_id),
         ]);
     }
 
@@ -135,16 +136,58 @@ class LoanResource extends Resource
                 TextColumn::make('remaining_balance')->label('Sisa Pinjaman')->money('IDR')->sortable(),
                 TextColumn::make('application_date')->label('Tgl Pengajuan')->date('d M Y')->sortable(),
                 BadgeColumn::make('status')
-                    ->formatStateUsing(fn(string $state): string => Str::ucfirst($state))
+                    ->label('Status')
+                    ->formatStateUsing(fn(string $state): string => match ($state) {
+                        'pending' => 'Menunggu',
+                        'approved' => 'Disetujui',
+                        'rejected' => 'Ditolak',
+                        'disbursed' => 'Dicairkan',
+                        'active' => 'Aktif',
+                        'completed' => 'Lunas',
+                        'overdue' => 'Jatuh Tempo',
+                        default => $state,
+                    })
                     ->colors([
                         'warning' => 'pending',
                         'success' => fn($state) => in_array($state, ['approved', 'disbursed', 'active', 'completed']),
                         'danger' => fn($state) => in_array($state, ['rejected', 'overdue']),
                     ]),
             ])
-            ->filters([])
-            ->actions([Tables\Actions\EditAction::make(), Tables\Actions\ViewAction::make()->label('Detail')])
-            ->bulkActions([Tables\Actions\BulkActionGroup::make([Tables\Actions\DeleteBulkAction::make()])]);
+            ->filters([
+                Tables\Filters\SelectFilter::make('status')
+                    ->label('Status')
+                    ->options([
+                        'pending' => 'Menunggu',
+                        'approved' => 'Disetujui',
+                        'rejected' => 'Ditolak',
+                        'disbursed' => 'Dicairkan',
+                        'active' => 'Aktif',
+                        'completed' => 'Lunas',
+                        'overdue' => 'Jatuh Tempo',
+                    ])
+                    ->multiple(),
+                Tables\Filters\SelectFilter::make('loan_type_id')
+                    ->relationship('loanType', 'name')
+                    ->label('Jenis Pinjaman')
+                    ->preload()
+                    ->multiple(),
+            ])
+            ->emptyStateHeading('Data tidak ditemukan')
+            ->emptyStateDescription('Belum ada data pinjaman yang tersedia.')
+            ->actions([
+                Tables\Actions\ViewAction::make()
+                    ->label('Lihat'),
+                Tables\Actions\EditAction::make()
+                    ->label('Edit'),
+                Tables\Actions\DeleteAction::make()
+                    ->label('Hapus'),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->label('Hapus Terpilih'),
+                ]),
+            ]);
     }
 
     public static function getRelations(): array
