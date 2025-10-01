@@ -39,7 +39,6 @@ class KepalayayasanPanelProvider extends PanelProvider
                 \App\Filament\Pages\LoanReport::class,
                 \App\Filament\Pages\SavingsReport::class,
                 \App\Filament\Pages\InventoryReport::class,
-                \App\Filament\Pages\ExpenseReport::class,
                 \App\Filament\Pages\MonthlyPurchaseReport::class,
             ])
             ->brandLogo(fn() => view('components.custom-brand', [
