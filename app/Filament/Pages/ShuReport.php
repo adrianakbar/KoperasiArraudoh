@@ -157,19 +157,16 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
                 Tables\Columns\TextColumn::make('user.member_number')
                     ->label('No. Anggota')
                     ->searchable(),
-                Tables\Columns\TextColumn::make('savings_portion')
+                Tables\Columns\TextColumn::make('savings_contribution')
                     ->label('Bagian Simpanan')
                     ->money('IDR'),
-                Tables\Columns\TextColumn::make('transaction_portion')
+                Tables\Columns\TextColumn::make('transaction_contribution')
                     ->label('Bagian Transaksi')
                     ->money('IDR'),
-                Tables\Columns\TextColumn::make('total_share')
+                Tables\Columns\TextColumn::make('shu_amount')
                     ->label('Total Bagian')
                     ->money('IDR')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('percentage')
-                    ->label('Persentase (%)')
-                    ->formatStateUsing(fn ($state) => number_format($state, 2) . '%'),
                 Tables\Columns\BadgeColumn::make('status')
                     ->label('Status')
                     ->colors([
@@ -183,9 +180,9 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
                             default => $state,
                         };
                     }),
-                Tables\Columns\TextColumn::make('payment_date')
+                Tables\Columns\TextColumn::make('paid_at')
                     ->label('Tanggal Bayar')
-                    ->date('d/m/Y'),
+                    ->dateTime('d/m/Y H:i'),
             ])
             ->filters([
                 Filter::make('tahun_distribusi')
@@ -218,7 +215,7 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
                         );
                     }),
             ])
-            ->defaultSort('total_share', 'desc');
+            ->defaultSort('shu_amount', 'desc');
     }
 
     public function setActiveTab(string $tab): void
@@ -239,11 +236,11 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
         $purchases = Purchase::where('cooperation_id', Auth::user()->cooperation_id)
             ->whereYear('purchase_date', $year)
             ->sum('total_amount');
-            
+
         $expenses = Expense::where('cooperation_id', Auth::user()->cooperation_id)
             ->whereYear('expense_date', $year)
             ->sum('amount');
-            
+
         return $purchases + $expenses;
     }
 
@@ -254,10 +251,10 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
 
         // Hitung total pendapatan
         $totalRevenue = $this->calculateRevenue($year);
-        
+
         // Hitung total pengeluaran
         $totalExpenses = $this->calculateExpenses($year);
-        
+
         // Hitung SHU
         $totalShu = $totalRevenue - $totalExpenses;
 
@@ -294,14 +291,14 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
     {
         $cooperationId = Auth::user()->cooperation_id;
         $year = $distribution->year;
-        
+
         // Ambil semua anggota aktif
         $members = User::where('cooperation_id', $cooperationId)->get();
-        
+
         // Total simpanan dan transaksi untuk perhitungan persentase
         $totalSavings = 0;
         $totalTransactions = 0;
-        
+
         foreach ($members as $member) {
             $memberSavings = $member->savingsTransactions()
                 ->whereYear('transaction_date', $year)
@@ -309,15 +306,15 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
             $memberTransactions = $member->sales()
                 ->whereYear('sale_date', $year)
                 ->sum('total_amount');
-                
+
             $totalSavings += $memberSavings;
             $totalTransactions += $memberTransactions;
         }
-        
+
         // Distribusi SHU (contoh: 50% dari simpanan, 50% dari transaksi)
         $savingsShare = $distribution->total_shu * 0.5;
         $transactionShare = $distribution->total_shu * 0.5;
-        
+
         foreach ($members as $member) {
             $memberSavings = $member->savingsTransactions()
                 ->whereYear('transaction_date', $year)
@@ -325,21 +322,20 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
             $memberTransactions = $member->sales()
                 ->whereYear('sale_date', $year)
                 ->sum('total_amount');
-            
+
             $savingsPortion = $totalSavings > 0 ? ($memberSavings / $totalSavings) * $savingsShare : 0;
             $transactionPortion = $totalTransactions > 0 ? ($memberTransactions / $totalTransactions) * $transactionShare : 0;
             $totalShare = $savingsPortion + $transactionPortion;
             $percentage = $distribution->total_shu > 0 ? ($totalShare / $distribution->total_shu) * 100 : 0;
-            
+
             if ($totalShare > 0) {
                 ShuMemberShare::updateOrCreate([
                     'shu_distribution_id' => $distribution->id,
                     'user_id' => $member->id,
                 ], [
-                    'savings_portion' => $savingsPortion,
-                    'transaction_portion' => $transactionPortion,
-                    'total_share' => $totalShare,
-                    'percentage' => $percentage,
+                    'savings_contribution' => $savingsPortion,
+                    'transaction_contribution' => $transactionPortion,
+                    'shu_amount' => $totalShare,
                     'status' => 'pending',
                 ]);
             }

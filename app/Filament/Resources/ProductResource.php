@@ -39,7 +39,7 @@ class ProductResource extends Resource
             ->schema([
                 // Cooperation (relasi wajib)
                 Hidden::make('cooperation_id')
-                    ->default(fn() => auth()->user()->cooperation_id)
+                    ->default(fn() => \Illuminate\Support\Facades\Auth::user()->cooperation_id)
                     ->dehydrated(true)
                     ->required(),
 
@@ -164,6 +164,8 @@ class ProductResource extends Resource
                     ->query(fn($query) => $query->whereColumn('current_stock', '<=', 'min_stock'))
                     ->toggle(),
             ])
+            ->emptyStateHeading('Data tidak ditemukan')
+            ->emptyStateDescription('Belum ada data produk yang tersedia.')
             ->actions([
                 Tables\Actions\Action::make('view_stock_history')
                     ->label('Riwayat Stok')

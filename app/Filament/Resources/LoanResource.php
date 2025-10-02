@@ -24,6 +24,9 @@ use Filament\Tables;
 use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Number as SupportNumber;
 use Illuminate\Support\Str;
 
@@ -105,23 +108,28 @@ class LoanResource extends Resource
                 Grid::make(2)->schema([
                     DatePicker::make('application_date')->label('Tanggal Pengajuan')->default(now())->required(),
                     Select::make('status')
-                        ->options([
-                            'pending' => 'Pending',
-                            'approved' => 'Disetujui',
-                            'rejected' => 'Ditolak',
-                            'disbursed' => 'Dicairkan',
-                            'active' => 'Aktif',
-                            'completed' => 'Lunas',
-                            'overdue' => 'Jatuh Tempo',
-                        ])
-                        ->required()->default('pending'),
+                        ->options(function ($record = null) {
+                            return self::getStatusOptionsForRole($record);
+                        })
+                        ->required()
+                        ->default('pending')
+                        ->disabled(function ($record = null) {
+                            $user = Auth::user();
+                            $userRoles = $user->roles->pluck('name')->toArray();
+
+                            if (in_array('admin', $userRoles)) {
+                                return !$record || $record->status === 'pending';
+                            }
+
+                            return false;
+                        }),
                 ])
             ]),
             Section::make('Tujuan & Catatan')->schema([
                 Textarea::make('purpose')->label('Tujuan Pinjaman'),
                 Textarea::make('notes')->label('Catatan Tambahan'),
             ]),
-            Hidden::make('cooperation_id')->default(fn() => auth()->user()->cooperation_id),
+            Hidden::make('cooperation_id')->default(fn() => Auth::user()->cooperation_id),
         ]);
     }
 
@@ -135,7 +143,17 @@ class LoanResource extends Resource
                 TextColumn::make('remaining_balance')->label('Sisa Pinjaman')->money('IDR')->sortable(),
                 TextColumn::make('application_date')->label('Tgl Pengajuan')->date('d M Y')->sortable(),
                 BadgeColumn::make('status')
-                    ->formatStateUsing(fn(string $state): string => Str::ucfirst($state))
+                    ->label('Status')
+                    ->formatStateUsing(fn(string $state): string => match ($state) {
+                        'pending' => 'Menunggu',
+                        'approved' => 'Disetujui',
+                        'rejected' => 'Ditolak',
+                        'disbursed' => 'Dicairkan',
+                        'active' => 'Aktif',
+                        'completed' => 'Lunas',
+                        'overdue' => 'Jatuh Tempo',
+                        default => $state,
+                    })
                     ->colors([
                         'warning' => 'pending',
                         'success' => fn($state) => in_array($state, ['approved', 'disbursed', 'active', 'completed']),
@@ -143,42 +161,7 @@ class LoanResource extends Resource
                     ]),
             ])
             ->filters([])
-            ->actions([
-                Tables\Actions\Action::make('approve')
-                    ->label('Setujui')
-                    ->icon('heroicon-o-check-circle')
-                    ->color('success')
-                    ->visible(fn($record) => ($record->status === 'pending') && (\Filament\Facades\Filament::getCurrentPanel()?->getId() === 'bendahara'))
-                    ->requiresConfirmation()
-                    ->modalHeading('Konfirmasi Persetujuan')
-                    ->modalDescription('Setujui pengajuan pinjaman ini?')
-                    ->action(function ($record) {
-                        $record->update(['status' => 'approved']);
-                        \Filament\Notifications\Notification::make()
-                            ->success()
-                            ->title('Pengajuan disetujui')
-                            ->body("Pinjaman {$record->loan_number} telah disetujui.")
-                            ->send();
-                    }),
-                Tables\Actions\Action::make('reject')
-                    ->label('Tolak')
-                    ->icon('heroicon-o-x-circle')
-                    ->color('danger')
-                    ->visible(fn($record) => ($record->status === 'pending') && (\Filament\Facades\Filament::getCurrentPanel()?->getId() === 'bendahara'))
-                    ->requiresConfirmation()
-                    ->modalHeading('Konfirmasi Penolakan')
-                    ->modalDescription('Tolak pengajuan pinjaman ini?')
-                    ->action(function ($record) {
-                        $record->update(['status' => 'rejected']);
-                        \Filament\Notifications\Notification::make()
-                            ->danger()
-                            ->title('Pengajuan ditolak')
-                            ->body("Pinjaman {$record->loan_number} telah ditolak.")
-                            ->send();
-                    }),
-                    Tables\Actions\ViewAction::make()->label('Detail'),
-                    Tables\Actions\EditAction::make(),
-            ])
+            ->actions(self::getActionsForRole())
             ->bulkActions([Tables\Actions\BulkActionGroup::make([Tables\Actions\DeleteBulkAction::make()])]);
     }
 
@@ -222,5 +205,207 @@ class LoanResource extends Resource
             $set('monthly_payment', 0);
             $set('remaining_balance', 0);
         }
+    }
+
+    /**
+     * Get status options based on user role and current record status
+     */
+    public static function getStatusOptionsForRole($record = null): array
+    {
+        $user = Auth::user();
+        $userRoles = $user->roles->pluck('name')->toArray();
+
+        if (in_array('admin', $userRoles)) {
+            if (!$record || $record->status === 'pending') {
+                return [
+                    'pending' => 'Pending',
+                ];
+            }
+
+            if (!$record || $record->status === 'rejected') {
+                return [
+                    'rejected' => 'Ditolak',
+                ];
+            }
+
+            if (in_array($record->status, ['approved', 'disbursed', 'active', 'completed', 'overdue'])) {
+                return [
+                    'disbursed' => 'Dicairkan',
+                    'active' => 'Aktif',
+                    'completed' => 'Lunas',
+                    'overdue' => 'Jatuh Tempo',
+                ];
+            }
+
+        }
+
+        if (in_array('bendahara', $userRoles)) {
+            return [
+                'pending' => 'Pending',
+                'approved' => 'Disetujui',
+                'rejected' => 'Ditolak',
+                'disbursed' => 'Dicairkan',
+            ];
+        }
+
+        return [
+            'pending' => 'Pending',
+            'approved' => 'Disetujui',
+            'rejected' => 'Ditolak',
+            'disbursed' => 'Dicairkan',
+            'active' => 'Aktif',
+            'completed' => 'Lunas',
+            'overdue' => 'Jatuh Tempo',
+        ];
+    }
+
+    /**
+     * Get query filter based on user role
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        $user = Auth::user();
+        $userRoles = $user->roles->pluck('name')->toArray();
+        $query = parent::getEloquentQuery()->where('cooperation_id', $user->cooperation_id);
+
+        if (in_array('bendahara', $userRoles)) {
+            $query->whereIn('status', ['pending', 'approved', 'rejected', 'disbursed']);
+        }
+
+        if (in_array('anggota', $userRoles)) {
+            $query->where('user_id', $user->id);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Check if user can create loan
+     */
+    public static function canCreate(): bool
+    {
+        $userRoles = Auth::user()->roles->pluck('name')->toArray();
+        return !empty(array_intersect(['admin', 'anggota'], $userRoles));
+    }
+
+    /**
+     * Check if user can edit specific loan record
+     */
+    public static function canEdit(Model $record): bool
+    {
+        $user = Auth::user();
+        $userRoles = $user->roles->pluck('name')->toArray();
+
+        if (in_array('admin', $userRoles)) {
+            return true;
+        }
+
+        if (in_array('bendahara', $userRoles)) {
+            return true;
+        }
+
+        if (in_array('anggota', $userRoles)) {
+            return $record->user_id === $user->id;
+        }
+
+        return false;
+    }
+
+    /**
+     * Get table actions based on user role
+     */
+    public static function getActionsForRole(): array
+    {
+        $user = Auth::user();
+        $userRoles = $user->roles->pluck('name')->toArray();
+        $actions = [Tables\Actions\ViewAction::make()->label('Detail')];
+
+        if (in_array('admin', $userRoles)) {
+            $actions[] = Tables\Actions\EditAction::make();
+        }
+
+        if (in_array('bendahara', $userRoles)) {
+            $actions[] = Tables\Actions\Action::make('approve')
+                ->label('Setujui')
+                ->icon('heroicon-o-check-circle')
+                ->color('success')
+                ->visible(fn (Loan $record) => $record->status === 'pending')
+                ->form([
+                    Textarea::make('approval_notes')
+                        ->label('Catatan Persetujuan')
+                        ->placeholder('Opsional: tambahkan catatan persetujuan'),
+                ])
+                ->action(function (Loan $record, array $data) {
+                    $record->update([
+                        'status' => 'approved',
+                        'approved_by' => Auth::id(),
+                        'approved_date' => now(),
+                        'notes' => ($record->notes ?? '') . "\n[Persetujuan] " . ($data['approval_notes'] ?? 'Disetujui oleh bendahara'),
+                    ]);
+
+                    \Filament\Notifications\Notification::make()
+                        ->title('Pinjaman berhasil disetujui')
+                        ->success()
+                        ->send();
+                });
+
+            $actions[] = Tables\Actions\Action::make('reject')
+                ->label('Tolak')
+                ->icon('heroicon-o-x-circle')
+                ->color('danger')
+                ->visible(fn (Loan $record) => $record->status === 'pending')
+                ->requiresConfirmation()
+                ->form([
+                    Textarea::make('rejection_reason')
+                        ->label('Alasan Penolakan')
+                        ->required()
+                        ->placeholder('Masukkan alasan penolakan...'),
+                ])
+                ->action(function (Loan $record, array $data) {
+                    $record->update([
+                        'status' => 'rejected',
+                        'approved_by' => Auth::id(),
+                        'approved_date' => now(),
+                        'notes' => ($record->notes ?? '') . "\n[Penolakan] " . $data['rejection_reason'],
+                    ]);
+
+                    \Filament\Notifications\Notification::make()
+                        ->title('Pinjaman ditolak')
+                        ->warning()
+                        ->send();
+                });
+
+            $actions[] = Tables\Actions\Action::make('disburse')
+                ->label('Cairkan')
+                ->icon('heroicon-o-banknotes')
+                ->color('warning')
+                ->visible(fn (Loan $record) => $record->status === 'approved')
+                ->requiresConfirmation()
+                ->form([
+                    DatePicker::make('disbursement_date')
+                        ->label('Tanggal Pencairan')
+                        ->default(now())
+                        ->required(),
+                    Textarea::make('disbursement_notes')
+                        ->label('Catatan Pencairan')
+                        ->placeholder('Opsional: catatan pencairan dana'),
+                ])
+                ->action(function (Loan $record, array $data) {
+                    $record->update([
+                        'status' => 'disbursed',
+                        'disbursement_date' => $data['disbursement_date'],
+                        'notes' => ($record->notes ?? '') . "\n[Pencairan] " . ($data['disbursement_notes'] ?? 'Dana dicairkan'),
+                    ]);
+
+                    \Filament\Notifications\Notification::make()
+                        ->title('Dana pinjaman berhasil dicairkan')
+                        ->success()
+                        ->send();
+                });
+
+            $actions[] = Tables\Actions\EditAction::make();
+        }
+
+        return $actions;
     }
 }

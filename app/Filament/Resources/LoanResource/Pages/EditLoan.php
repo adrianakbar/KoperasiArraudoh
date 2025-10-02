@@ -14,8 +14,18 @@ class EditLoan extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make(),
+            Actions\DeleteAction::make()
+                ->label('Hapus'),
         ];
+    }
+
+    public function getRelationManagers(): array
+    {
+        if (in_array($this->record->status, ['pending', 'rejected'])) {
+            return [];
+        }
+
+        return parent::getRelationManagers();
     }
 
     protected function afterSave(): void

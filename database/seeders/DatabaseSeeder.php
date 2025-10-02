@@ -13,6 +13,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Option 1: Use CompleteSystemSeeder (recommended for fresh install)
+        // $this->call([CompleteSystemSeeder::class]);
+        
+        // Option 2: Use individual seeders (for selective seeding)
         $this->call([
             CooperationSeeder::class,
             PermissionAndRoleSeeder::class,
@@ -24,5 +28,7 @@ class DatabaseSeeder extends Seeder
             SavingsTransactionSeeder::class,
             LoanSeeder::class,
         ]);
+        
+        // To use CompleteSystemSeeder, uncomment line above and comment out individual seeders
     }
 }
