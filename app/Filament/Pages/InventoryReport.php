@@ -34,6 +34,7 @@ class InventoryReport extends Page implements Tables\Contracts\HasTable, Forms\C
 
     protected static ?string $navigationIcon = 'heroicon-o-clipboard-document-list';
     protected static ?string $navigationLabel = 'Laporan Barang & Inventaris';
+    protected static ?string $navigationGroup = 'Laporan';
     protected static string $view = 'filament.pages.inventory-report';
     protected static ?string $title = 'Laporan Inventaris Komprehensif';
 
@@ -41,10 +42,9 @@ class InventoryReport extends Page implements Tables\Contracts\HasTable, Forms\C
 
     public static function getNavigationGroup(): ?string
     {
-        // For Kepala Yayasan and Bendahara panels, no group (main menu)
-        // For other panels (admin), keep in Laporan group
+        // Group under 'Laporan' for Bendahara and other panels; hide group for Kepala Yayasan
         $panelId = \Filament\Facades\Filament::getCurrentPanel()?->getId();
-        return in_array($panelId, ['kepalayayasan', 'bendahara']) ? null : 'Laporan';
+        return $panelId === 'kepalayayasan' ? null : 'Laporan';
     }
 
     public function table(Table $table): Table

@@ -33,6 +33,7 @@ class AnggotaPanelProvider extends PanelProvider
             ->resources([
                 \App\Filament\Resources\Anggota\SavingResource::class,
                 \App\Filament\Resources\Anggota\LoanResource::class,
+                \App\Filament\Resources\Anggota\ProductSalesResource::class,
             ])
             ->pages([])
             ->widgets([])

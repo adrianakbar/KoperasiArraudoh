@@ -15,15 +15,15 @@ class MonthlyPurchaseReport extends Page
 {
     protected static ?string $navigationIcon = 'heroicon-o-document-chart-bar';
     protected static ?string $navigationLabel = 'Laporan Pembelian Bulanan';
+    protected static ?string $navigationGroup = 'Laporan';
     protected static ?int $navigationSort = 2;
     protected static ?string $title = 'Laporan Pembelian Bulanan';
 
     public static function getNavigationGroup(): ?string
     {
-        // For Kepala Yayasan and Bendahara panels, no group (main menu)
-        // For other panels (admin), keep in Laporan group
+        // Group under 'Laporan' for Bendahara and other panels; hide group for Kepala Yayasan
         $panelId = \Filament\Facades\Filament::getCurrentPanel()?->getId();
-        return in_array($panelId, ['kepalayayasan', 'bendahara']) ? null : 'Laporan';
+        return $panelId === 'kepalayayasan' ? null : 'Laporan';
     }
 
     protected static string $view = 'filament.pages.monthly-purchase-report';

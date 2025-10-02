@@ -15,11 +15,11 @@ use App\Filament\Resources\Anggota\ProductSalesResource\Pages;
 class ProductSalesResource extends Resource
 {
     protected static ?string $model = Sale::class;
-    protected static ?string $slug = 'penjualan';
-    protected static ?string $navigationIcon = 'heroicon-o-shopping-cart';
-    protected static ?string $navigationLabel = 'Penjualan';
-    protected static ?string $modelLabel = 'Transaksi Penjualan';
-    protected static ?string $pluralModelLabel = 'Transaksi Penjualan';
+    protected static ?string $slug = 'pembelian-produk';
+    protected static ?string $navigationIcon = 'heroicon-o-shopping-bag';
+    protected static ?string $navigationLabel = 'Pembelian';
+    protected static ?string $modelLabel = 'Pembelian Produk';
+    protected static ?string $pluralModelLabel = 'Riwayat Pembelian Produk';
     protected static ?string $navigationGroup = null;
 
     public static function getEloquentQuery(): Builder
@@ -33,7 +33,93 @@ class ProductSalesResource extends Resource
     {
         return $form
             ->schema([
-                // Form read-only untuk anggota
+                Forms\Components\Section::make('Informasi Transaksi')
+                    ->schema([
+                        Forms\Components\Grid::make(2)->schema([
+                            Forms\Components\TextInput::make('sale_number')
+                                ->label('No. Transaksi')
+                                ->disabled(),
+                            Forms\Components\DatePicker::make('sale_date')
+                                ->label('Tanggal')
+                                ->disabled(),
+                        ]),
+                        Forms\Components\Grid::make(2)->schema([
+                            Forms\Components\TextInput::make('payment_method')
+                                ->label('Metode Pembayaran')
+                                ->disabled(),
+                            Forms\Components\TextInput::make('status')
+                                ->label('Status')
+                                ->disabled(),
+                        ]),
+                    ]),
+
+                Forms\Components\Section::make('Detail Produk')
+                    ->schema([
+                        Forms\Components\Repeater::make('details')
+                            ->relationship()
+                            ->schema([
+                                Forms\Components\Select::make('product_id')
+                                    ->label('Produk')
+                                    ->relationship('product', 'name')
+                                    ->disabled()
+                                    ->dehydrated(false)
+                                    ->columnSpan(4),
+                                Forms\Components\TextInput::make('quantity')
+                                    ->label('Jumlah')
+                                    ->numeric()
+                                    ->disabled()
+                                    ->columnSpan(2),
+                                Forms\Components\TextInput::make('unit_price')
+                                    ->label('Harga Satuan')
+                                    ->numeric()
+                                    ->prefix('Rp')
+                                    ->disabled()
+                                    ->columnSpan(2),
+                                Forms\Components\TextInput::make('total_price')
+                                    ->label('Total Harga')
+                                    ->numeric()
+                                    ->prefix('Rp')
+                                    ->disabled()
+                                    ->columnSpan(2),
+                            ])
+                            ->columns(10)
+                            ->addable(false)
+                            ->deletable(false)
+                            ->reorderable(false),
+                    ]),
+
+                Forms\Components\Section::make('Ringkasan')
+                    ->schema([
+                        Forms\Components\Grid::make(4)->schema([
+                            Forms\Components\TextInput::make('subtotal')
+                                ->label('Subtotal')
+                                ->numeric()
+                                ->prefix('Rp')
+                                ->disabled(),
+                            Forms\Components\TextInput::make('discount_amount')
+                                ->label('Diskon (%)')
+                                ->numeric()
+                                ->suffix('%')
+                                ->disabled(),
+                            Forms\Components\TextInput::make('tax_amount')
+                                ->label('Pajak (%)')
+                                ->numeric()
+                                ->suffix('%')
+                                ->disabled(),
+                            Forms\Components\TextInput::make('total_amount')
+                                ->label('Total Akhir')
+                                ->numeric()
+                                ->prefix('Rp')
+                                ->disabled(),
+                        ]),
+                    ]),
+
+                Forms\Components\Section::make('Catatan')
+                    ->schema([
+                        Forms\Components\Textarea::make('notes')
+                            ->label('Keterangan')
+                            ->disabled(),
+                    ]),
             ]);
     }
 
@@ -45,6 +131,17 @@ class ProductSalesResource extends Resource
                     ->label('No. Transaksi')
                     ->searchable()
                     ->sortable(),
+                Tables\Columns\TextColumn::make('products')
+                    ->label('Produk')
+                    ->getStateUsing(fn($record) => $record->details()->with('product')->get()->pluck('product.name')->implode(', '))
+                    ->toggleable()
+                    ->limit(40)
+                    ->tooltip(fn($record) => $record->details()->with('product')->get()->pluck('product.name')->implode(', ')),
+                Tables\Columns\TextColumn::make('details_count')
+                    ->label('Jml Item')
+                    ->counts('details')
+                    ->badge()
+                    ->color('info'),
                 Tables\Columns\TextColumn::make('sale_date')
                     ->label('Tanggal')
                     ->date('d M Y')

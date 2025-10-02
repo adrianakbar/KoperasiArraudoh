@@ -29,6 +29,7 @@ class LoanReport extends Page implements Tables\Contracts\HasTable, Forms\Contra
 
     protected static ?string $navigationIcon = 'heroicon-o-credit-card';
     protected static ?string $navigationLabel = 'Laporan Pinjaman & Cicilan';
+    protected static ?string $navigationGroup = 'Laporan';
     protected static string $view = 'filament.pages.loan-report';
     protected static ?string $title = 'Laporan Pinjaman & Cicilan';
 
@@ -36,10 +37,9 @@ class LoanReport extends Page implements Tables\Contracts\HasTable, Forms\Contra
 
     public static function getNavigationGroup(): ?string
     {
-        // For Kepala Yayasan and Bendahara panels, no group (main menu)
-        // For other panels (admin), keep in Laporan group
+        // Group under 'Laporan' for Bendahara and other panels; hide group for Kepala Yayasan
         $panelId = \Filament\Facades\Filament::getCurrentPanel()?->getId();
-        return in_array($panelId, ['kepalayayasan', 'bendahara']) ? null : 'Laporan';
+        return $panelId === 'kepalayayasan' ? null : 'Laporan';
     }
 
     public function table(Table $table): Table

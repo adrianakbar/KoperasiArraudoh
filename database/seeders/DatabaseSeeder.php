@@ -19,6 +19,8 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             TestUserSeeder::class,
             SystemSettingsSeeder::class,
+            ProductCategorySeeder::class,
+            ProductSeeder::class,
             SavingsTransactionSeeder::class,
             LoanSeeder::class,
         ]);

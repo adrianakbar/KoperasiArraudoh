@@ -31,6 +31,7 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
 
     protected static ?string $navigationIcon = 'heroicon-o-currency-dollar';
     protected static ?string $navigationLabel = 'Laporan SHU';
+    protected static ?string $navigationGroup = 'Laporan';
     protected static string $view = 'filament.pages.shu-report';
     protected static ?string $title = 'Laporan SHU (Sisa Hasil Usaha)';
 
@@ -38,10 +39,9 @@ class ShuReport extends Page implements Tables\Contracts\HasTable, Forms\Contrac
 
     public static function getNavigationGroup(): ?string
     {
-        // For Kepala Yayasan and Bendahara panels, no group (main menu)
-        // For other panels (admin), keep in Laporan group
+        // Group under 'Laporan' for Bendahara and other panels; hide group for Kepala Yayasan
         $panelId = \Filament\Facades\Filament::getCurrentPanel()?->getId();
-        return in_array($panelId, ['kepalayayasan', 'bendahara']) ? null : 'Laporan';
+        return $panelId === 'kepalayayasan' ? null : 'Laporan';
     }
 
     public function table(Table $table): Table

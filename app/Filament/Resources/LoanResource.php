@@ -143,7 +143,42 @@ class LoanResource extends Resource
                     ]),
             ])
             ->filters([])
-            ->actions([Tables\Actions\EditAction::make(), Tables\Actions\ViewAction::make()->label('Detail')])
+            ->actions([
+                Tables\Actions\Action::make('approve')
+                    ->label('Setujui')
+                    ->icon('heroicon-o-check-circle')
+                    ->color('success')
+                    ->visible(fn($record) => ($record->status === 'pending') && (\Filament\Facades\Filament::getCurrentPanel()?->getId() === 'bendahara'))
+                    ->requiresConfirmation()
+                    ->modalHeading('Konfirmasi Persetujuan')
+                    ->modalDescription('Setujui pengajuan pinjaman ini?')
+                    ->action(function ($record) {
+                        $record->update(['status' => 'approved']);
+                        \Filament\Notifications\Notification::make()
+                            ->success()
+                            ->title('Pengajuan disetujui')
+                            ->body("Pinjaman {$record->loan_number} telah disetujui.")
+                            ->send();
+                    }),
+                Tables\Actions\Action::make('reject')
+                    ->label('Tolak')
+                    ->icon('heroicon-o-x-circle')
+                    ->color('danger')
+                    ->visible(fn($record) => ($record->status === 'pending') && (\Filament\Facades\Filament::getCurrentPanel()?->getId() === 'bendahara'))
+                    ->requiresConfirmation()
+                    ->modalHeading('Konfirmasi Penolakan')
+                    ->modalDescription('Tolak pengajuan pinjaman ini?')
+                    ->action(function ($record) {
+                        $record->update(['status' => 'rejected']);
+                        \Filament\Notifications\Notification::make()
+                            ->danger()
+                            ->title('Pengajuan ditolak')
+                            ->body("Pinjaman {$record->loan_number} telah ditolak.")
+                            ->send();
+                    }),
+                    Tables\Actions\ViewAction::make()->label('Detail'),
+                    Tables\Actions\EditAction::make(),
+            ])
             ->bulkActions([Tables\Actions\BulkActionGroup::make([Tables\Actions\DeleteBulkAction::make()])]);
     }
 
