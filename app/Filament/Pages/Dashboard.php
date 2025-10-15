@@ -13,7 +13,6 @@ class Dashboard extends BaseDashboard
     protected function getHeaderWidgets(): array
     {
         return [
-            AccountWidget::class,
             \App\Filament\Widgets\InventoryOverview::class,
             \App\Filament\Widgets\RekapPenjualan::class,
             \App\Filament\Widgets\RekapAnggota::class,
