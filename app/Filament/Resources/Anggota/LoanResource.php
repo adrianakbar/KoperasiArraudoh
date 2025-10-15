@@ -147,7 +147,7 @@ class LoanResource extends Resource
                     ->relationship('loanType', 'name'),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make(),
+                Tables\Actions\ViewAction::make()->label('Lihat'),
             ])
             ->bulkActions([
                 // Remove bulk actions for anggota

@@ -231,7 +231,7 @@ class StockMovementLogResource extends Resource
                     ->toggle(),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make(),
+                Tables\Actions\ViewAction::make()->label('Lihat'),
             ])
             ->bulkActions([
                 // Tidak ada bulk actions untuk log - data historical tidak boleh dihapus

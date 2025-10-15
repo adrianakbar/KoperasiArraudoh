@@ -153,7 +153,7 @@ class UserResource extends Resource
             ->emptyStateHeading('Data tidak ditemukan')
             ->emptyStateDescription('Belum ada data pengguna yang tersedia.')
             ->actions([
-                Tables\Actions\EditAction::make()->label('Ubah Data'),
+                Tables\Actions\EditAction::make()->label('Edit'),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

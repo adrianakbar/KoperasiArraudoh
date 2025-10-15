@@ -436,9 +436,20 @@ class ProductSalesResource extends Resource
                             ->body('Stok produk telah dikurangi otomatis.')
                             ->send();
                     }),
-                Tables\Actions\ViewAction::make(),
+                Tables\Actions\ViewAction::make()->label('Lihat'),
                 Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make()
+                Tables\Actions\DeleteAction::make()->label('Hapus')->requiresConfirmation()
+                    ->modalHeading('Konfirmasi Penghapusan Penjualan')
+                    ->modalDescription('Apakah Anda yakin ingin menghapus penjualan ini? Aksi ini tidak dapat dibatalkan.')
+                    ->action(function ($record) {
+                        $record->delete();
+
+                        Notification::make()
+                            ->success()
+                            ->title('Penjualan berhasil dihapus!')
+                            ->body('Data penjualan telah dihapus dari sistem.')
+                            ->send();
+                    }),
             ])
             ->bulkActions([
                 Tables\Actions\DeleteBulkAction::make(),

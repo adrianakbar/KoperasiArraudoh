@@ -232,7 +232,7 @@ class ProductPurchaseResource extends Resource
                             ->send();
                     }),
                 Tables\Actions\EditAction::make(),
-                Tables\Actions\ViewAction::make()
+                Tables\Actions\ViewAction::make()->label('Lihat')
             ])
             ->bulkActions([
                 Tables\Actions\DeleteBulkAction::make(),
