@@ -1,77 +1,208 @@
 # Copilot Instructions - Koperasi Ar-Raudhoh System
 
-## Project Architecture
+## Project Overview
 
-This is a **Laravel 12 + Filament v3** cooperative management system with **multi-panel architecture** and comprehensive audit trails. The system uses a **unified login** that redirects users to role-specific panels:
+**Stack**: Laravel 12 + Filament v3 + MySQL + Vite + TailwindCSS v4  
+**Purpose**: Multi-tenant cooperative management system with comprehensive audit trails, inventory management, financial tracking, and role-based multi-panel architecture.
 
-- `/admin` - Full system administration
-- `/anggota` - Member savings management 
-- `/bendahara` - Treasurer financial operations
-- `/kepalayayasan` - Foundation head reports-only access
+## Architecture Fundamentals
 
-### Key Architectural Patterns
+### Multi-Panel Structure (Critical)
 
-**Multi-Panel Filament Structure**: Each role has its own `PanelProvider` in `app/Providers/Filament/`:
-- `AdminPanelProvider.php` - Complete CRUD access to all resources
-- `AnggotaPanelProvider.php` - Limited to savings transactions 
-- `BendaharaPanelProvider.php` - Financial operations and inventory
-- `KepalayayasanPanelProvider.php` - Read-only reports access
-- `LoginPanelProvider.php` - Unified authentication entry point
+The system uses **5 independent Filament panels** in `app/Providers/Filament/`:
 
-**Custom Authentication Flow**: The `CustomLoginResponse` class (`app/Http/Responses/`) handles role-based redirects after login using `UserRole` and `Roles` models to determine destination panels.
+1. **LoginPanelProvider** (`/`) - Unified entry point with custom `Login` class in `app/Filament/Pages/Auth/Login.php` that handles role-based redirects via `getRedirectUrl()` method
+2. **AdminPanelProvider** (`/admin`) - Full CRUD access to all 18 resources
+3. **AnggotaPanelProvider** (`/anggota`) - Members: only Savings, Loans, and Product Sales
+4. **BendaharaPanelProvider** (`/bendahara`) - Treasurer: financial ops and inventory
+5. **KepalayayasanPanelProvider** (`/kepalayayasan`) - Foundation head: reports-only (read-only)
 
-**Audit Trail System**: Comprehensive logging with three components:
-- `AuthLog` - Login/logout activities with IP tracking
-- `DataChangeLog` - All CRUD operations with old/new values
-- `ActivityLog` - User actions and system events
+**⚠️ Critical**: Resources are registered per-panel. Never add admin resources to member panels. Check `->resources([])` array in each PanelProvider.
+
+### Authentication Flow
+
+Login redirects are controlled by **two mechanisms** (see `LOGIN_REDIRECT_FIX_DOCUMENTATION.md`):
+1. Custom `Login::getRedirectUrl()` in `app/Filament/Pages/Auth/Login.php`
+2. Legacy `CustomLoginResponse` (exists but not actively bound in `AppServiceProvider`)
+
+Redirect logic uses `UserRole` → `Roles` lookup with match expressions:
+```php
+match ($role->name) {
+    'admin' => '/admin',
+    'anggota' => '/anggota/simpanan',
+    'bendahara' => '/bendahara',
+    'kepala_yayasan', 'kepalayayasan' => '/kepalayayasan/financial-report',
+    default => '/anggota/simpanan'
+}
+```
+
+### Audit Trail System (Auto-Logging)
+
+**Three-table architecture** (`config/audit_trail.php` controls enablement):
+- `AuthLog` - Login/logout with IP and user agent via `AuditTrailService::logAuth()`
+- `DataChangeLog` - Model CRUD with before/after snapshots via `AuditTrailService::logDataChange()`
+- `ActivityLog` - User actions via `AuditTrailService::logActivity()`
+
+**Observers** in `app/Observers/`:
+- `AuditTrailObserver` - Attached to all models in `AppServiceProvider::boot()`, auto-logs created/updated/deleted events
+- `ProductObserver`, `PurchaseObserver`, `SaleObserver` - Domain-specific logic (stock movements)
+
+**Exclusions**: `StockMovementLog`, `ActivityLog`, `AuthLog`, `DataChangeLog` are excluded from audit logging to prevent recursion.
 
 ## Core Domain Models
 
-**Financial Core**: `SavingsTransaction`, `Loan`, `LoanPayment`, `Expense`, `CashFlow`
-**Inventory**: `Product`, `Purchase`, `Sale`, `StockMovementLog`, `StockAdjustment` 
-**Membership**: `User`, `UserRole`, `Cooperation`, `ShuDistribution`
-**System**: `SystemSetting`, `Roles`, `Permissions`
+**Financial**: `SavingsTransaction`, `Loan`, `LoanPayment`, `Expense`, `CashFlow`, `ShuDistribution`  
+**Inventory**: `Product`, `Purchase`, `Sale`, `StockMovementLog` (reference-based tracking), `StockAdjustment`  
+**Membership**: `User`, `UserRole`, `Roles`, `Permissions`, `Cooperation`  
+**System**: `SystemSetting`, `Supplier`, `ProductCategory`, `ExpenseCategory`, `SavingsType`, `LoanType`
+
+### Stock Movement Pattern
+
+**Every inventory change** must create `StockMovementLog` entry:
+```php
+StockMovementLog::create([
+    'cooperation_id' => $cooperation->id,
+    'product_id' => $product->id,
+    'reference_type' => Purchase::class, // or Sale::class, 'adjustment'
+    'reference_id' => $purchase->id,
+    'type' => 'in', // or 'out'
+    'quantity' => $quantity,
+    'stock_before' => $oldStock,
+    'stock_after' => $newStock,
+    'notes' => 'Purchase receipt #XXX',
+    'created_by' => Auth::id(),
+]);
+```
+
+Observers handle this automatically for `Purchase` and `Sale`. Manual adjustments must log explicitly.
 
 ## Development Workflows
 
-**Testing**: Use the custom bash scripts for rapid testing:
+### Quick Testing Scripts (Fish Shell Compatible)
+
+Located in project root - **use these instead of manual commands**:
+
 ```bash
-./test_audit_simple.sh    # Audit trail functionality
-./test_login_redirect.sh  # Multi-role login flow  
-./test_reports.sh         # Report generation
-./test_stock.sh           # Inventory operations
+./test_audit_simple.sh       # Audit trail tables, config, observer registration
+./test_login_redirect.sh     # Multi-role login flow with route verification
+./test_reports.sh            # Report exports and period filtering
+./test_stock.sh              # Inventory operations and stock logs
 ```
 
-**Database**: MySQL with `db_koperasi_arroudhoh` database. Migration files follow chronological naming with business domain prefixes.
+Each script clears caches, runs targeted tests, and outputs color-coded results. See `TESTING_SUMMARY.md` for details.
 
-**Asset Building**: Vite with TailwindCSS v4. Run `npm run dev` for development, `npm run build` for production.
+### Database Setup
+
+**Database**: `db_koperasi_arroudhoh` (MySQL)  
+**Seeding**: Run `php artisan db:seed --class=CompleteSystemSeeder` for full demo data (creates 4 users, products, transactions, loans - see `COMPLETE_SYSTEM_SEEDER_DOCUMENTATION.md`)  
+
+**Migration naming**: Chronological with domain prefixes (e.g., `2025_08_02_183139_create_products_table.php`)
+
+### Asset Pipeline
+
+```bash
+npm run dev      # Watch mode with Vite + TailwindCSS v4
+npm run build    # Production build
+```
+
+Vite config in `vite.config.js`, TailwindCSS v4 uses `@tailwindcss/vite` plugin.
 
 ## Critical Conventions
 
-**Role-Based Resource Access**: Resources are distributed across panels - don't add admin-only resources to member panels. Check existing `PanelProvider` configurations.
+### 1. Multi-Cooperation Data Isolation
 
-**Audit Trail Integration**: All model changes trigger `DataChangeLog` entries. Use observers in `app/Observers/` for automatic logging.
+**Always scope queries by `cooperation_id`**:
+```php
+Product::where('cooperation_id', Auth::user()->cooperation_id)->get();
+```
 
-**Report Architecture**: Complex reports are Filament Pages (`app/Filament/Pages/`) with export capabilities. Follow the pattern in `FinancialReport.php` for period filtering and PDF generation.
+Filament resources use `modifyQueryUsing()` in table builders. Check `AdminPanelProvider` resources for examples.
 
-**Stock Management**: All inventory changes must create `StockMovementLog` entries with proper `reference_type` and `reference_id` linking.
+### 2. Report Architecture Pattern
 
-**Multi-Cooperation Support**: The system supports multiple cooperations - always filter by `cooperation_id` in queries and respect data isolation.
+Reports are Filament Pages in `app/Filament/Pages/` with:
+- Table interface (`InteractsWithTable` trait)
+- Date range filters (start_date/end_date)
+- Export actions (PDF via `barryvdh/laravel-dompdf`, Excel via `maatwebsite/excel`)
+- Panel-specific visibility (e.g., `KepalayayasanPanelProvider` only shows reports)
 
-## Testing Patterns
+**Template**: Follow `FinancialReport.php` pattern:
+```php
+class FinancialReport extends Page implements HasTable, HasForms
+{
+    use InteractsWithTable, InteractsWithForms;
+    
+    protected static string $view = 'filament.pages.financial-report';
+    protected static ?string $navigationGroup = 'Laporan';
+    
+    public function table(Table $table): Table {
+        return $table
+            ->query($this->getFinancialQuery()) // Custom query builder
+            ->columns([...])
+            ->filters([...])
+            ->headerActions([
+                Action::make('exportPdf')->action('exportToPdf'),
+                Action::make('exportExcel')->action('exportToExcel'),
+            ]);
+    }
+}
+```
 
-**Comprehensive Test Suite**: 85+ test methods across 8 test files in `tests/Feature/Reports/`. Follow existing patterns for:
-- Period-based filtering 
-- Role-based access restrictions
-- Export functionality validation
-- Data isolation between cooperations
+### 3. Observer Registration
 
-**Custom Test Commands**: Use `php artisan tinker` for quick model testing. Test configuration is in `phpunit.xml` with proper test database setup.
+Observers **must be explicitly registered** in `AppServiceProvider::boot()`:
+```php
+Product::observe(ProductObserver::class);
+Product::observe(AuditTrailObserver::class); // Multiple observers per model OK
+```
+
+Don't rely on auto-discovery - it's disabled for this project.
+
+### 4. Test Suite Organization
+
+**85+ test methods** in `tests/Feature/Reports/`:
+- `*Test.php` - Basic functionality
+- `*EnhancedTest.php` - Edge cases, multi-cooperation, role restrictions
+- `ReportsTestSuite.php` - Master runner
+
+**Test database**: Same as dev (`db_koperasi_arroudhoh`), configured in `phpunit.xml`. Uses real MySQL, not SQLite.
+
+Run with: `php artisan test --filter=ReportTest` or `./vendor/bin/phpunit tests/Feature/Reports/`
 
 ## Integration Points
 
-**PDF Generation**: Uses `barryvdh/laravel-dompdf` for report exports
-**Excel Export**: `maatwebsite/excel` for spreadsheet generation  
-**File Storage**: Public disk for uploads, configured in `config/filament.php`
+**PDF**: `barryvdh/laravel-dompdf` - Blade views in `resources/views/pdf/`  
+**Excel**: `maatwebsite/excel` - Export classes in `app/Exports/` implementing `FromCollection`, `WithHeadings`  
+**File Storage**: Public disk (`storage/app/public/`) symlinked to `public/storage/`
 
-When working with reports, always verify export functionality and respect the role-based access patterns established in the documentation files (`*_DOCUMENTATION.md`).
+## Documentation Files
+
+**20+ markdown docs** in root with domain-specific details:
+- `AUDIT_TRAIL_DOCUMENTATION.md` - Complete audit system architecture
+- `ANGGOTA_PANEL_DOCUMENTATION.md` - Member panel implementation
+- `BENDAHARA_ROLE_DOCUMENTATION.md` - Treasurer panel resources
+- `INVENTORY_REPORTS_DOCUMENTATION.md` - Stock reports and exports
+- `LOGIN_REDIRECT_FIX_DOCUMENTATION.md` - Authentication flow debugging
+- `REPORTS_TESTING_DOCUMENTATION.md` - Test suite structure
+
+**Read these first** when working on specific modules - they contain implementation details and gotchas not obvious from code alone.
+
+## Common Pitfalls
+
+1. **Login loops**: Ensure `LoginPanelProvider` has `RedirectIfAuthenticated` middleware, not `Authenticate`
+2. **Missing stock logs**: Inventory changes without `StockMovementLog` entries break reports
+3. **Cross-panel resources**: Resources in wrong panel cause 404s - verify panel registration
+4. **Cooperation ID missing**: Queries without `cooperation_id` filter leak data between tenants
+5. **Observer not firing**: Check `AppServiceProvider::boot()` registration - auto-discovery is off
+
+## Quick Start Checklist
+
+- [ ] Run `composer install && npm install`
+- [ ] Configure `.env` with MySQL credentials (`DB_DATABASE=db_koperasi_arroudhoh`)
+- [ ] Run `php artisan migrate && php artisan db:seed --class=CompleteSystemSeeder`
+- [ ] Run `php artisan storage:link` for file uploads
+- [ ] Start dev server: `php artisan serve` (localhost:8000)
+- [ ] Start Vite: `npm run dev`
+- [ ] Test login with seeded users (see `CompleteSystemSeeder` output for credentials)
+- [ ] Run `./test_audit_simple.sh` to verify audit trail
+- [ ] Check all 5 panels are accessible based on role
