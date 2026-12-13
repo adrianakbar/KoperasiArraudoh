@@ -1,0 +1,18 @@
+#!/bin/sh
+# Blokir commit file .env asli; scan staged dengan gitleaks bila tersedia (https://github.com/gitleaks/gitleaks/releases).
+fail=0
+for f in $(git diff --cached --name-only); do
+  case "$f" in
+    .env|.env.*|*/.env|*/.env.*)
+      case "$f" in
+        *.example|*.sample|*.template) ;;
+        *) echo "DITOLAK: $f adalah file env asli. Gunakan .env.example dan simpan nilai asli di luar repo." >&2; fail=1 ;;
+      esac ;;
+  esac
+done
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --redact --verbose || fail=1
+else
+  echo "pre-commit: gitleaks tidak terinstall, secret scan dilewati (guard .env tetap aktif)." >&2
+fi
+exit $fail
